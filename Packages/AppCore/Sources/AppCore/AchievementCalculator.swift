@@ -27,6 +27,9 @@ public enum AchievementCalculator {
     public struct DayAchievement: Equatable, Sendable {
         public let period: GameDayCalculator.Period
         public let isAchieved: Bool
+        // 対応期間の完了記録がある有効デイリータスク数。記録の重複は数えない。
+        public let completedTaskCount: Int
+        public let requiredTaskCount: Int
     }
 
     public struct Result: Equatable, Sendable {
@@ -55,8 +58,8 @@ public enum AchievementCalculator {
                 calendar: calendar, timeZone: timeZone
             )
         }
-        func achievement(in day: GameDayCalculator.Period) -> Bool? {
-            guard !enabledTasks.isEmpty else { return false }
+        func dayAchievement(in day: GameDayCalculator.Period) -> DayAchievement? {
+            var completed = 0
             // 夏時間の日も、実際の開始・終了間の中点を使う（固定の12時間は足さない）。
             let midpoint = day.start.addingTimeInterval(day.end.timeIntervalSince(day.start) / 2)
             for task in enabledTasks {
@@ -64,11 +67,18 @@ public enum AchievementCalculator {
                     now: midpoint, resetWeekday: nil, reset: task.reset,
                     calendar: calendar, timeZone: timeZone
                 ) else { return nil }
-                if !records.contains(Completion(taskID: task.id, periodKey: taskPeriod.key)) {
-                    return false
+                if records.contains(Completion(taskID: task.id, periodKey: taskPeriod.key)) {
+                    completed += 1
                 }
             }
-            return true
+            let required = enabledTasks.count
+            return DayAchievement(
+                period: day, isAchieved: required > 0 && completed == required,
+                completedTaskCount: completed, requiredTaskCount: required
+            )
+        }
+        func achievement(in day: GameDayCalculator.Period) -> Bool? {
+            dayAchievement(in: day)?.isAchieved
         }
         guard let today = gameDay(at: now),
               var day = gameDay(at: gameDays.lowerBound),
@@ -79,8 +89,9 @@ public enum AchievementCalculator {
         var run = 0
         var longest = 0
         while day.start <= min(lastDay.start, today.start) {
-            guard let achieved = achievement(in: day) else { return nil }
-            days.append(DayAchievement(period: day, isAchieved: achieved))
+            guard let dayResult = dayAchievement(in: day) else { return nil }
+            let achieved = dayResult.isAchieved
+            days.append(dayResult)
             run = achieved ? run + 1 : 0
             longest = max(longest, run)
             if day.start == lastDay.start || day.start == today.start { break }
