@@ -44,6 +44,23 @@ public enum GameDayCalculator {
         return Periods(daily: daily, weekly: weekly)
     }
 
+    // nil は日次、曜日指定は週次。既存APIと同じ境界計算を使う。
+    public static func period(
+        now: Date,
+        resetWeekday: Int?,
+        reset: ResetTime,
+        calendar: Calendar,
+        timeZone: TimeZone
+    ) -> Period? {
+        if let resetWeekday { precondition((1...7).contains(resetWeekday)) }
+        var calendar = calendar
+        calendar.timeZone = timeZone
+        return period(
+            now: now, today: calendar.startOfDay(for: now), reset: reset,
+            weekday: resetWeekday, calendar: calendar
+        )
+    }
+
     private static func period(
         now: Date, today: Date, reset: ResetTime, weekday: Int?, calendar: Calendar
     ) -> Period? {
