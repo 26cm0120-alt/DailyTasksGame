@@ -26,13 +26,14 @@ struct GameDetailView: View {
     }
 
     var body: some View {
-        let periods = TaskCompletion.periods(for: game, now: completionTime)
-        let nextBoundary = periods.map { min($0.daily.end, $0.weekly.end) }
+        let nextBoundary = tasks.compactMap {
+            TaskCompletion.period(for: $0, now: completionTime)?.end
+        }.min()
         let activeBoundary = scenePhase == .active ? nextBoundary : nil
 
         List {
             ForEach(tasks) { task in
-                let periodKey = TaskCompletion.periodKey(for: task.kind, in: periods)
+                let periodKey = TaskCompletion.period(for: task, now: completionTime)?.key
                 TaskCompletionRow(
                     task: task,
                     periodKey: periodKey,
@@ -141,7 +142,7 @@ struct GameDetailView: View {
         let now = Date.now
         defer { updateCompletionTime(to: now) }
         do {
-            try TaskCompletion.toggleDisplayedPeriod(displayedKey, for: task, context: modelContext, now: now)
+            try TaskCompletion.toggleDisplayedTaskPeriod(displayedKey, for: task, context: modelContext, now: now)
         } catch {
             completionError = error.localizedDescription
         }

@@ -1,0 +1,50 @@
+import SwiftUI
+
+struct TaskResetFields: View {
+    let game: Game
+    let kind: TaskKind
+    @Binding var usesCustomReset: Bool
+    @Binding var time: ResetTime
+    @Binding var weekday: Int
+    var isChangingKind = false
+
+    var body: some View {
+        Section {
+            Picker("リセット設定", selection: $usesCustomReset) {
+                Text("ゲームの設定に従う").tag(false)
+                Text("個別設定").tag(true)
+            }
+            .accessibilityIdentifier("taskResetMode")
+            if usesCustomReset {
+                if kind == .weekly {
+                    Picker("曜日", selection: $weekday) {
+                        ForEach(1...7, id: \.self) { day in
+                            Text(["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"][day - 1]).tag(day)
+                        }
+                    }
+                    .accessibilityIdentifier("taskResetWeekday")
+                }
+                ResetTimeInput(time: $time)
+            }
+        } header: {
+            Text("リセット")
+        } footer: {
+            if isChangingKind {
+                Text("種別を変更して保存すると、完了記録が削除され、個別リセット設定も解除されます。")
+            }
+        }
+        .disabled(isChangingKind)
+        .onChange(of: usesCustomReset) { _, custom in
+            if custom { loadGameDefaults() }
+        }
+        .onChange(of: kind) { _, _ in
+            usesCustomReset = false
+            loadGameDefaults()
+        }
+    }
+
+    private func loadGameDefaults() {
+        time = kind == .daily ? game.resetTime : game.weeklyResetTime
+        weekday = game.weeklyResetWeekday
+    }
+}

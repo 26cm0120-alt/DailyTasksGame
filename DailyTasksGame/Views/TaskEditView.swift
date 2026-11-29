@@ -9,6 +9,9 @@ struct TaskEditView: View {
     @State private var name: String
     @State private var kind: TaskKind
     @State private var isEnabled: Bool
+    @State private var usesCustomReset: Bool
+    @State private var resetTime: ResetTime
+    @State private var resetWeekday: Int
     @State private var saveError: String?
     @State private var isConfirmingKindChange = false
 
@@ -17,6 +20,10 @@ struct TaskEditView: View {
         _name = State(initialValue: task.title)
         _kind = State(initialValue: task.kind)
         _isEnabled = State(initialValue: task.isEnabled)
+        _usesCustomReset = State(initialValue: task.customResetTime != nil)
+        _resetTime = State(initialValue: task.customResetTime
+            ?? (task.kind == .daily ? task.game.resetTime : task.game.weeklyResetTime))
+        _resetWeekday = State(initialValue: task.customResetWeekday ?? task.game.weeklyResetWeekday)
     }
 
     private var isNameValid: Bool {
@@ -38,10 +45,13 @@ struct TaskEditView: View {
                         Text("デイリー").tag(TaskKind.daily)
                         Text("ウィークリー").tag(TaskKind.weekly)
                     }
+                    .accessibilityIdentifier("taskKind")
                 }
                 Section {
                     Toggle("有効", isOn: $isEnabled)
                 }
+                TaskResetFields(game: task.game, kind: kind, usesCustomReset: $usesCustomReset,
+                                time: $resetTime, weekday: $resetWeekday, isChangingKind: isKindChanged)
             }
             .navigationTitle("タスクを編集")
             .toolbar {
@@ -59,7 +69,7 @@ struct TaskEditView: View {
                 }
                 Button("キャンセル", role: .cancel) {}
             } message: {
-                Text("種別を変更すると、このタスクの完了記録が削除されます")
+                Text("種別を変更すると、このタスクの完了記録が削除され、個別リセット設定も解除されます")
             }
             .alert("保存できませんでした", isPresented: Binding(
                 get: { saveError != nil },
@@ -87,8 +97,9 @@ struct TaskEditView: View {
         task.title = name
         task.isEnabled = isEnabled
         if isKindChanged {
-            task.completionRecords.forEach(modelContext.delete)
-            task.kind = kind
+            task.changeKind(to: kind, context: modelContext)
+        } else {
+            task.setCustomReset(time: usesCustomReset ? resetTime : nil, weekday: resetWeekday)
         }
 
         do {

@@ -9,6 +9,9 @@ struct TaskAddView: View {
     @State private var name = ""
     @State private var kind: TaskKind = .daily
     @State private var saveError: String?
+    @State private var usesCustomReset = false
+    @State private var resetTime = ResetTime(hour: 5, minute: 0)
+    @State private var resetWeekday = 2
 
     private var isNameValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -25,7 +28,10 @@ struct TaskAddView: View {
                         Text("デイリー").tag(TaskKind.daily)
                         Text("ウィークリー").tag(TaskKind.weekly)
                     }
+                    .accessibilityIdentifier("taskKind")
                 }
+                TaskResetFields(game: game, kind: kind, usesCustomReset: $usesCustomReset,
+                                time: $resetTime, weekday: $resetWeekday)
             }
             .navigationTitle("タスクを追加")
             .toolbar {
@@ -74,6 +80,7 @@ struct TaskAddView: View {
 
             let task = try TaskItem(title: name, game: game, sortOrder: nextOrder,
                                     kind: kind, isEnabled: true)
+            task.setCustomReset(time: usesCustomReset ? resetTime : nil, weekday: resetWeekday)
             modelContext.insert(task)
             do {
                 try modelContext.save()

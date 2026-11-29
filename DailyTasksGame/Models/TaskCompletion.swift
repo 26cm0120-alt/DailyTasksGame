@@ -40,12 +40,36 @@ enum TaskCompletion {
         return records.contains { $0.periodKey == periodKey }
     }
 
+    // 実効設定の解決はここに集約する。不完全な週次個別設定は判定不能として扱う。
+    static func effectiveReset(for task: TaskItem) -> (time: ResetTime, weekday: Int?)? {
+        if let time = task.customResetTime {
+            if task.kind == .weekly {
+                guard let weekday = task.customResetWeekday, (1...7).contains(weekday) else { return nil }
+                return (time, weekday)
+            }
+            return (time, nil)
+        }
+        return task.kind == .daily
+            ? (task.game.resetTime, nil)
+            : (task.game.weeklyResetTime, task.game.weeklyResetWeekday)
+    }
+
+    static func period(
+        for task: TaskItem, now: Date, timeZone: TimeZone = .autoupdatingCurrent
+    ) -> GameDayCalculator.Period? {
+        guard let reset = effectiveReset(for: task) else { return nil }
+        return GameDayCalculator.period(
+            now: now, resetWeekday: reset.weekday,
+            reset: .init(hour: reset.time.hour, minute: reset.time.minute),
+            calendar: Calendar(identifier: .gregorian), timeZone: timeZone
+        )
+    }
+
     static func apply(
         _ change: Change, to task: TaskItem, context: ModelContext,
         now: Date = .now, timeZone: TimeZone = .autoupdatingCurrent
     ) throws {
-        let periods = periods(for: task.game, now: now, timeZone: timeZone)
-        guard let key = periodKey(for: task.kind, in: periods) else {
+        guard let key = period(for: task, now: now, timeZone: timeZone)?.key else {
             throw CompletionError.periodUnavailable
         }
 
@@ -59,6 +83,17 @@ enum TaskCompletion {
         let periods = periods(for: task.game, now: now, timeZone: timeZone)
         let currentKey = periodKey(for: task.kind, in: periods)
         // 境界とタップが重なったら、画面の更新を優先して記録を変更しない。
+        guard displayedKey == currentKey else { return }
+        guard let displayedKey else { throw CompletionError.periodUnavailable }
+        try apply(.toggle, to: task, periodKey: displayedKey, context: context, now: now)
+    }
+
+    // 今日画面の既存経路とは分け、詳細画面はタスクごとの境界を照合する。
+    static func toggleDisplayedTaskPeriod(
+        _ displayedKey: String?, for task: TaskItem, context: ModelContext,
+        now: Date, timeZone: TimeZone = .autoupdatingCurrent
+    ) throws {
+        let currentKey = period(for: task, now: now, timeZone: timeZone)?.key
         guard displayedKey == currentKey else { return }
         guard let displayedKey else { throw CompletionError.periodUnavailable }
         try apply(.toggle, to: task, periodKey: displayedKey, context: context, now: now)
