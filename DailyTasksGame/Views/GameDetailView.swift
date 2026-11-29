@@ -3,10 +3,15 @@ import SwiftData
 import SwiftUI
 
 struct GameDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     let game: Game
     @Query private var tasks: [TaskItem]
+    @Query private var records: [CompletionRecord]
+    @State private var editMode: EditMode = .inactive
+    @State private var displayedMonth: Date?
     @State private var isAddingTask = false
     @State private var isEditingGame = false
     @State private var reorderError: String?
@@ -23,15 +28,38 @@ struct GameDetailView: View {
             filter: #Predicate<TaskItem> { $0.game.id == gameID },
             sort: \TaskItem.sortOrder
         )
+        _records = Query(filter: #Predicate<CompletionRecord> { $0.task.game.id == gameID })
     }
 
     var body: some View {
-        let nextBoundary = tasks.compactMap {
+        let taskBoundary = tasks.compactMap {
             TaskCompletion.period(for: $0, now: completionTime)?.end
         }.min()
+        let gameBoundary = TaskCompletion.periods(for: game, now: completionTime)?.daily.end
+        let nextBoundary = [taskBoundary, gameBoundary].compactMap { $0 }.min()
         let activeBoundary = scenePhase == .active ? nextBoundary : nil
+        let data = GameDetailData.snapshot(game: game, tasks: tasks, records: records,
+                                           now: completionTime, month: displayedMonth)
+        let accent = GamePaletteColors.color(at: game.colorPaletteIndex, scheme: colorScheme)
 
         List {
+            summary(data, accent: accent)
+                .modifier(GameDetailPanel())
+                .modifier(TodayListRow())
+            HStack(spacing: 12) {
+                Button { isEditingGame = true } label: {
+                    Label("ゲームを編集", systemImage: "pencil")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                Button { isAddingTask = true } label: {
+                    Label("タスクを追加", systemImage: "plus")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+            .font(.subheadline)
+            .buttonStyle(.bordered)
+            .modifier(TodayListRow())
+            Section("今日のタスク") {
             ForEach(tasks) { task in
                 let periodKey = TaskCompletion.period(for: task, now: completionTime)?.key
                 TaskCompletionRow(
@@ -40,11 +68,31 @@ struct GameDetailView: View {
                     toggle: { toggleCompletion(task, displayedKey: periodKey) },
                     edit: { selectedTask = task }
                 )
+                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
             .onMove(perform: moveTasks)
             .onDelete(perform: requestTaskDeletion)
+            }
+            Section("月カレンダー") {
+                if let data {
+                    GameDetailCalendar(data: data, accent: accent,
+                                       previous: { moveMonth(-1, from: data.month) },
+                                       next: { moveMonth(1, from: data.month) })
+                        .modifier(GameDetailPanel())
+                        .modifier(TodayListRow())
+                } else {
+                    Text("カレンダーを表示できません").foregroundStyle(.secondary)
+                }
+            }
         }
+        .environment(\.editMode, $editMode)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(TodayAurora().ignoresSafeArea())
+        .tint(accent)
         .navigationTitle(game.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .onAppear { updateCompletionTime() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { updateCompletionTime() }
@@ -59,14 +107,16 @@ struct GameDetailView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                EditButton()
-            }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("ゲームを編集") {
-                    isEditingGame = true
+                Button { dismiss() } label: {
+                    Label("戻る", systemImage: "chevron.left").frame(minWidth: 44, minHeight: 44)
                 }
-                Button("タスクを追加", systemImage: "plus") {
-                    isAddingTask = true
+                .accessibilityLabel("戻る")
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    editMode = editMode.isEditing ? .inactive : .active
+                } label: {
+                    Text(editMode.isEditing ? "完了" : "編集").frame(minWidth: 44, minHeight: 44)
                 }
             }
         }
@@ -116,6 +166,35 @@ struct GameDetailView: View {
     }
 
     @State private var selectedTask: TaskItem?
+
+    private func moveMonth(_ offset: Int, from month: Date) {
+        displayedMonth = Calendar(identifier: .gregorian).date(byAdding: .month, value: offset, to: month)
+    }
+
+    private func summary(_ data: GameDetailData.Snapshot?, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Circle().fill(accent).frame(width: 14, height: 14)
+                Text(game.name).font(.title2.bold())
+            }
+            Text(String(format: "リセット %02d:%02d", game.resetTime.hour, game.resetTime.minute))
+                .font(.subheadline).foregroundStyle(.secondary)
+            if let result = data?.result {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) {
+                        Text("現在のストリーク \(result.currentStreak)日")
+                        Text("最長ストリーク \(result.longestStreak)日")
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("現在のストリーク \(result.currentStreak)日")
+                        Text("最長ストリーク \(result.longestStreak)日")
+                    }
+                }
+                .font(.headline)
+                .accessibilityIdentifier("detailStreaks")
+            }
+        }
+    }
 
     private func updateCompletionTime(to now: Date = .now) {
         completionTime = now
@@ -204,17 +283,19 @@ private struct TaskCompletionRow: View {
 
     var body: some View {
         let completed = TaskCompletion.isCompleted(in: records, periodKey: periodKey)
-        let kind = task.kind == .daily ? "デイリー" : "ウィークリー"
+        let reset = GameDetailData.resetLabel(for: task) ?? "リセットを判定できません"
 
         HStack {
             Button(action: toggle) {
                 HStack {
                     Image(systemName: completed ? "checkmark.circle.fill" : "circle")
                         .accessibilityHidden(true)
-                    Text(task.title)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(task.title)
+                        Text(reset).font(.caption).foregroundStyle(.secondary)
+                    }
                     Spacer()
-                    Text(task.isEnabled ? kind : "\(kind)・無効")
-                        .foregroundStyle(.secondary)
+                    if !task.isEnabled { Text("無効").foregroundStyle(.secondary) }
                 }
                 .foregroundStyle(task.isEnabled ? .primary : .secondary)
                 .contentShape(Rectangle())
