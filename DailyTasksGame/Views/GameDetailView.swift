@@ -3,6 +3,13 @@ import SwiftData
 import SwiftUI
 
 struct GameDetailView: View {
+    let game: Game
+
+    var body: some View { GameDetailContent(game: game) }
+}
+
+// 遷移元が更新されても、動的なQueryを持つ内容の同一性を保つ。
+private struct GameDetailContent: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
@@ -12,6 +19,7 @@ struct GameDetailView: View {
     @Query private var records: [CompletionRecord]
     @State private var editMode: EditMode = .inactive
     @State private var displayedMonth: Date?
+    @State private var isShowingGallery = false
     @State private var isAddingTask = false
     @State private var isEditingGame = false
     @State private var reorderError: String?
@@ -59,6 +67,13 @@ struct GameDetailView: View {
             .font(.subheadline)
             .buttonStyle(.bordered)
             .modifier(TodayListRow())
+            Section("ギャラリー") {
+                Button { isShowingGallery = true } label: {
+                    GameGallerySummary(records: game.imageRecords)
+                }
+                .accessibilityIdentifier("detailGalleryLink")
+                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+            }
             Section("今日のタスク") {
             ForEach(tasks) { task in
                 let periodKey = TaskCompletion.period(for: task, now: completionTime)?.key
@@ -119,6 +134,9 @@ struct GameDetailView: View {
                     Text(editMode.isEditing ? "完了" : "編集").frame(minWidth: 44, minHeight: 44)
                 }
             }
+        }
+        .navigationDestination(isPresented: $isShowingGallery) {
+            GameGalleryView(game: game)
         }
         .sheet(isPresented: $isEditingGame, onDismiss: { updateCompletionTime() }) {
             GameEditView(game: game)

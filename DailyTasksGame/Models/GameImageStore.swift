@@ -24,9 +24,12 @@ struct GameImageStore {
     }
 
     let directory: URL
+    private let maximumPixelSize: Int
 
     init(directory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("GameImages", isDirectory: true)) {
+        .appendingPathComponent("GameImages", isDirectory: true), maximumPixelSize: Int = 1024) {
+        precondition(maximumPixelSize > 0)
+        self.maximumPixelSize = maximumPixelSize
         self.directory = directory
     }
 
@@ -40,7 +43,7 @@ struct GameImageStore {
         let options: [String: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways as String: true,
             kCGImageSourceCreateThumbnailWithTransform as String: true,
-            kCGImageSourceThumbnailMaxPixelSize as String: min(1024, max(width.intValue, height.intValue))
+            kCGImageSourceThumbnailMaxPixelSize as String: min(maximumPixelSize, max(width.intValue, height.intValue))
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
               let png = UIImage(cgImage: image).pngData() else { throw ImageError.invalidImage }

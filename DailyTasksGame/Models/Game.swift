@@ -21,6 +21,10 @@ final class Game {
     @Relationship(deleteRule: .cascade, inverse: \TaskItem.game)
     var tasks: [TaskItem] = []
 
+    // 画像の記録もゲーム削除時に連鎖削除する。実ファイルは保存成功後に削除する。
+    @Relationship(deleteRule: .cascade, inverse: \GameImageRecord.game)
+    var imageRecords: [GameImageRecord] = []
+
     init(
         name: String,
         sortOrder: Int,

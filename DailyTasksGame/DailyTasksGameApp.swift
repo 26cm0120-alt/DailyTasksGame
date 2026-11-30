@@ -14,6 +14,6 @@ struct DailyTasksGameApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [Game.self, TaskItem.self, CompletionRecord.self])
+        .modelContainer(for: [Game.self, TaskItem.self, CompletionRecord.self, GameImageRecord.self])
     }
 }

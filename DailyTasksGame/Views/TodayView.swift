@@ -76,7 +76,7 @@ struct TodayView: View {
             .alert(item: $deletionTarget) { game in
                 Alert(
                     title: Text("ゲームを削除しますか"),
-                    message: Text("「\(game.name)」を削除します。\nタスクと完了記録もすべて削除されます。"),
+                    message: Text("「\(game.name)」を削除します。\nタスク・完了記録・画像の記録と画像ファイルもすべて削除されます。"),
                     primaryButton: .destructive(Text("削除")) {
                         deleteGame(game)
                     },
@@ -270,6 +270,7 @@ struct TodayView: View {
     private func deleteGame(_ game: Game) {
         let gameID = game.id
         let imageFileName = game.imageFileName
+        let recordImageFileNames = RecordImageStore.fileNames(for: game)
         let remainingGames = games.filter { $0.id != game.id }
 
         modelContext.delete(game)
@@ -288,10 +289,11 @@ struct TodayView: View {
         expansionStore.open(gameID: gameID)
         expandedCompletedGames.remove(gameID)
         expansionRevision &+= 1
-        do {
-            try GameImageStore().delete(imageFileName)
-        } catch {
-            deletionError = "ゲームは削除しましたが、画像ファイルを削除できませんでした。\(error.localizedDescription)"
+        var fileError: Error?
+        do { try GameImageStore().delete(imageFileName) } catch { fileError = error }
+        do { try RecordImageStore().delete(recordImageFileNames) } catch { fileError = fileError ?? error }
+        if let fileError {
+            deletionError = "ゲームは削除しましたが、画像ファイルを削除できませんでした。\(fileError.localizedDescription)"
         }
     }
 }
