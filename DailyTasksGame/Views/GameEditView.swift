@@ -15,6 +15,8 @@ struct GameEditView: View {
     @State private var isPaused: Bool
     @State private var colorPaletteIndex: Int
     @State private var saveError: String?
+    @State private var imageDraft: GameImageDraft = .unchanged
+    @State private var imageLoading = false
 
     init(game: Game) {
         self.game = game
@@ -42,6 +44,8 @@ struct GameEditView: View {
                 Section("テーマカラー") {
                     GameColorPicker(selection: $colorPaletteIndex)
                 }
+
+                GameImageFields(currentFileName: game.imageFileName, draft: $imageDraft, isLoading: $imageLoading)
 
                 Section("日次リセット") {
                     ResetTimeInput(time: $resetTime)
@@ -75,7 +79,7 @@ struct GameEditView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: save)
-                        .disabled(!isNameValid)
+                        .disabled(!isNameValid || imageLoading)
                 }
             }
             .alert("保存できませんでした", isPresented: Binding(
@@ -90,7 +94,8 @@ struct GameEditView: View {
     }
 
     private func save() {
-        guard isNameValid else { return }
+        guard isNameValid, !imageLoading else { return }
+        let previous = GameEditSnapshot(game)
 
         // モデルへの代入は保存ボタンを押した時だけ行う。
         // 表示順・タスクや完了記録には触れない。
@@ -103,7 +108,13 @@ struct GameEditView: View {
         game.isActive = !isPaused
 
         do {
-            try modelContext.save()
+            try GameImageStore().commit(imageDraft, previousName: previous.image) { fileName in
+                game.imageFileName = fileName
+                try modelContext.save()
+            } restoreModel: {
+                previous.restore(game)
+                try modelContext.save()
+            }
             dismiss()
         } catch {
             // モデルの変更を戻しても、再入力用のStateはそのまま保持する。

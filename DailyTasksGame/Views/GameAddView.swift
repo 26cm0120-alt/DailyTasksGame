@@ -14,6 +14,8 @@ struct GameAddView: View {
     @State private var note = ""
     @State private var colorPaletteIndex: Int
     @State private var saveError: String?
+    @State private var imageDraft: GameImageDraft = .unchanged
+    @State private var imageLoading = false
 
     init(existingGameCount: Int) {
         _colorPaletteIndex = State(initialValue: GameColorPalette.defaultIndex(existingGameCount: existingGameCount))
@@ -33,6 +35,8 @@ struct GameAddView: View {
                 Section("テーマカラー") {
                     GameColorPicker(selection: $colorPaletteIndex)
                 }
+
+                GameImageFields(currentFileName: nil, draft: $imageDraft, isLoading: $imageLoading)
 
                 Section("日次リセット") {
                     ResetTimeInput(time: $resetTime)
@@ -62,7 +66,7 @@ struct GameAddView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: save)
-                        .disabled(!isNameValid)
+                        .disabled(!isNameValid || imageLoading)
                 }
             }
             .alert("保存できませんでした", isPresented: Binding(
@@ -77,7 +81,7 @@ struct GameAddView: View {
     }
 
     private func save() {
-        guard isNameValid else { return }
+        guard isNameValid, !imageLoading else { return }
 
         do {
             var descriptor = FetchDescriptor<Game>(sortBy: [SortDescriptor(\Game.sortOrder, order: .reverse)])
@@ -107,7 +111,13 @@ struct GameAddView: View {
             )
             modelContext.insert(game)
             do {
-                try modelContext.save()
+                try GameImageStore().commit(imageDraft, previousName: nil) { fileName in
+                    game.imageFileName = fileName
+                    try modelContext.save()
+                } restoreModel: {
+                    modelContext.delete(game)
+                    try modelContext.save()
+                }
             } catch {
                 // 保存できなかった挿入を戻す。フォームの入力値はStateに残す。
                 modelContext.rollback()

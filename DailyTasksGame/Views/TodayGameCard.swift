@@ -1,5 +1,6 @@
 import AppCore
 import SwiftUI
+import UIKit
 
 struct TodayTaskData: Identifiable {
     let task: TaskItem
@@ -108,29 +109,44 @@ struct TodayGameCard: View {
     let isExpanded: Bool
     let toggleExpansion: () -> Void
     let toggleTask: (TodayTaskData) -> Void
+    @State private var thumbnail: UIImage?
 
     private var accent: Color { GamePaletteColors.color(at: data.game.colorPaletteIndex, scheme: colorScheme) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            NavigationLink {
-                GameDetailView(game: data.game)
-            } label: {
-                HStack(spacing: 9) {
-                    Circle().fill(accent).frame(width: 9, height: 9)
-                        .accessibilityHidden(true)
-                    Text(data.game.name)
-                        .font(.headline)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
+            HStack(spacing: 8) {
+                NavigationLink {
+                    GameDetailView(game: data.game)
+                } label: {
+                    HStack(spacing: 9) {
+                        Circle().fill(accent).frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
+                        if let thumbnail {
+                            Image(uiImage: thumbnail).resizable().scaledToFit()
+                                .frame(width: 40, height: 40).accessibilityHidden(true)
+                        }
+                        Text(data.game.name).font(.headline)
+                        Spacer(minLength: 8)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .navigationLinkIndicatorVisibility(.hidden)
+                .buttonStyle(.plain)
+                .accessibilityHint("ゲームの詳細を開く")
+
+                Button(action: toggleExpansion) {
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .frame(minHeight: 34)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(data.game.name)を\(isExpanded ? "折りたたむ" : "開く")")
+                .accessibilityValue(isExpanded ? "展開中" : "折りたたみ中")
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("ゲームの詳細を開く")
 
             resetLabel
 
@@ -172,7 +188,7 @@ struct TodayGameCard: View {
                         .font(.system(size: numberSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(accent)
-                    Text("件／全\(data.progress.total)件").foregroundStyle(.secondary)
+                    Text(isExpanded ? "件／全\(data.progress.total)件" : "件").foregroundStyle(.secondary)
                 }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -195,6 +211,9 @@ struct TodayGameCard: View {
                 .overlay {
                     shape.strokeBorder(.white.opacity(colorScheme == .dark ? 0.14 : 0.8))
                 }
+        }
+        .task(id: data.game.imageFileName) {
+            thumbnail = GameImageStore().load(data.game.imageFileName)
         }
     }
 
@@ -255,6 +274,7 @@ struct TodayGameCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(row.isCompleted ? "完了" : "未完了")
+        .accessibilityIdentifier("todayTask-\(row.id)")
     }
 }
 
