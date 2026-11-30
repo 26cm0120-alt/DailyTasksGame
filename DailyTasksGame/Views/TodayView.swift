@@ -222,7 +222,7 @@ struct TodayView: View {
         defer { updateCompletionTime(to: now) }
         guard row.task.isEnabled, row.task.game.isActive else { return }
         do {
-            try TaskCompletion.toggleDisplayedPeriod(row.periodKey, for: row.task, context: modelContext, now: now)
+            try TaskCompletion.toggleDisplayedTaskPeriod(row.periodKey, for: row.task, context: modelContext, now: now)
         } catch {
             completionError = error.localizedDescription
         }

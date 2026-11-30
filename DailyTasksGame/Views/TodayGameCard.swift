@@ -17,29 +17,28 @@ struct TodayCardData: Identifiable {
 
     var id: UUID { game.id }
 
-    init?(game: Game, tasks: [TaskItem], recordsByTask: [UUID: [CompletionRecord]], date: Date) {
-        let periods = game.isActive ? TaskCompletion.periods(for: game, now: date) : nil
-        let rows = tasks.filter(\.isEnabled).map { task in
-            let key = TaskCompletion.periodKey(for: task.kind, in: periods)
-            return TodayTaskData(
-                task: task,
-                periodKey: key,
-                isCompleted: TaskCompletion.isCompleted(in: recordsByTask[task.id, default: []], periodKey: key)
+    init?(
+        game: Game, tasks: [TaskItem], recordsByTask: [UUID: [CompletionRecord]], date: Date,
+        timeZone: TimeZone = .autoupdatingCurrent
+    ) {
+        guard game.isActive else { return nil }
+        let resolved = tasks.filter(\.isEnabled).compactMap { task -> (row: TodayTaskData, kind: TaskKind, end: Date)? in
+            // 判定できない期間を未完了として数えず、行・進捗・次の境界から同時に除く。
+            guard let period = TaskCompletion.period(for: task, now: date, timeZone: timeZone) else { return nil }
+            let row = TodayTaskData(
+                task: task, periodKey: period.key,
+                isCompleted: TaskCompletion.isCompleted(in: recordsByTask[task.id, default: []], periodKey: period.key)
             )
+            return (row, task.kind, period.end)
         }
+        let rows = resolved.map(\.row)
         let statuses: [TodayProgress.TaskStatus] = rows.map { $0.isCompleted ? .completed : .pending }
-        let disabled = Array(repeating: TodayProgress.TaskStatus.disabled, count: tasks.count - rows.count)
-        guard let progress = TodayProgress(isActive: game.isActive, tasks: statuses + disabled) else { return nil }
+        guard let progress = TodayProgress(isActive: game.isActive, tasks: statuses) else { return nil }
 
         self.game = game
         self.tasks = rows
         self.progress = progress
-        nextReset = periods.map { periods in
-            if periods.daily.end <= periods.weekly.end {
-                return (.daily, periods.daily.end)
-            }
-            return (.weekly, periods.weekly.end)
-        }
+        nextReset = resolved.min { $0.end < $1.end }.map { ($0.kind, $0.end) }
     }
 }
 
