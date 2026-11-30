@@ -11,6 +11,9 @@ struct RecordImageStore {
         store = GameImageStore(directory: directory, maximumPixelSize: 2048)
     }
 
+    // 選択中はメモリ上で縮小するだけで、ファイルは保存しない。
+    func preparedData(_ data: Data) throws -> Data { try store.resizedData(data) }
+
     func save(_ data: Data) throws -> String { try store.save(data) }
     func load(_ name: String?) -> UIImage? { store.load(name) }
 

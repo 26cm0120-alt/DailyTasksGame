@@ -47,8 +47,10 @@ final class TodayCardExpansionUITests: XCTestCase {
         let collapse = app.buttons["\(name)を折りたたむ"]
         reveal(collapse, in: app)
         XCTAssertTrue(collapse.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(collapse.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(collapse.frame.height, 44)
+        let frame = collapse.frame
+        XCTAssertGreaterThanOrEqual(frame.width, 44)
+        // AX座標の1ULPの丸めだけを許容する。必要な縦方向の範囲は44ptのまま。
+        XCTAssertGreaterThanOrEqual(frame.maxY.nextUp, frame.minY + 44)
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "todayTask-", taskName)).firstMatch
         reveal(row, in: app)
         XCTAssertTrue(row.exists)

@@ -31,6 +31,7 @@ struct GameGalleryView: View {
     private var imageRecords: [GameImageRecord] { game.imageRecords }
     private var tasks: [TaskItem] { game.tasks }
     private var completions: [CompletionRecord] { tasks.flatMap(\.completionRecords) }
+    @State private var isAddingRecord = false
     @State private var selected: GalleryRecordPresentation?
     @State private var errorMessage: String?
     @State private var now = Date.now
@@ -81,6 +82,12 @@ struct GameGalleryView: View {
                     .listRowBackground(Rectangle().fill(.ultraThinMaterial))
                 }
             }
+            Button { isAddingRecord = true } label: {
+                Label("画像を記録", systemImage: "photo.badge.plus")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .listRowBackground(Color.clear)
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -114,6 +121,9 @@ struct GameGalleryView: View {
             } catch is CancellationError {
                 // 画面を離れた場合や境界の更新による待機取消。
             } catch { errorMessage = error.localizedDescription }
+        }
+        .sheet(isPresented: $isAddingRecord, onDismiss: { now = .now }) {
+            GameImageRecordAddView(game: game)
         }
         .sheet(item: $selected) { item in
             GalleryRecordDetail(item: item, delete: { delete(item.id) })

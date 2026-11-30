@@ -35,7 +35,7 @@ final class GameGalleryUITests: XCTestCase {
         capture("詳細・ギャラリー導線と0件表示", app: app)
         link.tap()
         XCTAssertTrue(app.staticTexts["画像の記録はありません"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["画像を記録"].exists)
+        XCTAssertTrue(app.buttons["画像を記録"].exists)
         capture("ギャラリー・空状態", app: app)
         let back = app.buttons["戻る"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
