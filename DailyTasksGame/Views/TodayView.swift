@@ -14,6 +14,8 @@ struct TodayView: View {
     @State private var completionTime = Date.now
     @State private var clockRevision = 0
     @State private var expandedCompletedGames: Set<UUID> = []
+    @State private var expansionRevision = 0
+    private let expansionStore = GameCardExpansionStore()
     @State private var completionError: String?
     @State private var isAddingGame = false
     @State private var reorderError: String?
@@ -74,7 +76,7 @@ struct TodayView: View {
             .alert(item: $deletionTarget) { game in
                 Alert(
                     title: Text("ゲームを削除しますか"),
-                    message: Text("「\(game.name)」を削除します。\nタスクと完了記録もすべて削除されます。"),
+                    message: Text("「\(game.name)」を削除します。\nタスク・完了記録・画像の記録と画像ファイルもすべて削除されます。"),
                     primaryButton: .destructive(Text("削除")) {
                         deleteGame(game)
                     },
@@ -154,8 +156,8 @@ struct TodayView: View {
                 TodayGameCard(
                     data: card,
                     date: completionTime,
-                    isExpanded: !card.progress.isComplete || expandedCompletedGames.contains(card.id),
-                    toggleExpansion: { toggleExpansion(for: card.id) },
+                    isExpanded: isExpanded(card),
+                    toggleExpansion: { toggleExpansion(for: card) },
                     toggleTask: { toggleCompletion($0) }
                 )
                 .modifier(TodayListRow())
@@ -190,9 +192,25 @@ struct TodayView: View {
         return cards.filter { !$0.progress.isComplete } + cards.filter { $0.progress.isComplete }
     }
 
-    private func toggleExpansion(for id: UUID) {
-        if expandedCompletedGames.remove(id) == nil {
-            expandedCompletedGames.insert(id)
+    private func isExpanded(_ card: TodayCardData) -> Bool {
+        // UserDefaultsの変更後も、このカードの表示を更新する。
+        _ = expansionRevision
+        return expansionStore.isExpanded(gameID: card.id, isComplete: card.progress.isComplete,
+                                         completedExpanded: expandedCompletedGames.contains(card.id), now: completionTime)
+    }
+
+    private func toggleExpansion(for card: TodayCardData) {
+        if card.progress.isComplete {
+            if expandedCompletedGames.remove(card.id) == nil {
+                expandedCompletedGames.insert(card.id)
+            }
+        } else {
+            if expansionStore.isExpanded(gameID: card.id, now: completionTime) {
+                expansionStore.collapse(gameID: card.id, nextBoundary: card.nextReset?.end)
+            } else {
+                expansionStore.open(gameID: card.id)
+            }
+            expansionRevision &+= 1
         }
     }
 
@@ -222,7 +240,7 @@ struct TodayView: View {
         defer { updateCompletionTime(to: now) }
         guard row.task.isEnabled, row.task.game.isActive else { return }
         do {
-            try TaskCompletion.toggleDisplayedPeriod(row.periodKey, for: row.task, context: modelContext, now: now)
+            try TaskCompletion.toggleDisplayedTaskPeriod(row.periodKey, for: row.task, context: modelContext, now: now)
         } catch {
             completionError = error.localizedDescription
         }
@@ -250,6 +268,9 @@ struct TodayView: View {
     }
 
     private func deleteGame(_ game: Game) {
+        let gameID = game.id
+        let imageFileName = game.imageFileName
+        let recordImageFileNames = RecordImageStore.fileNames(for: game)
         let remainingGames = games.filter { $0.id != game.id }
 
         modelContext.delete(game)
@@ -262,6 +283,17 @@ struct TodayView: View {
         } catch {
             modelContext.rollback()
             deletionError = error.localizedDescription
+            return
+        }
+        // 保存失敗時はファイルと開閉状態を残す。削除済みモデルの値は参照しない。
+        expansionStore.open(gameID: gameID)
+        expandedCompletedGames.remove(gameID)
+        expansionRevision &+= 1
+        var fileError: Error?
+        do { try GameImageStore().delete(imageFileName) } catch { fileError = error }
+        do { try RecordImageStore().delete(recordImageFileNames) } catch { fileError = fileError ?? error }
+        if let fileError {
+            deletionError = "ゲームは削除しましたが、画像ファイルを削除できませんでした。\(fileError.localizedDescription)"
         }
     }
 }

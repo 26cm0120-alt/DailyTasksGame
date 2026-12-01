@@ -14,10 +14,16 @@ final class Game {
     var note: String
     // 旧ストアから追加される属性の既定値にも使う。
     var colorPaletteIndex: Int = 0
+    // 旧ストアからの移行時も画像なしとして扱う。
+    var imageFileName: String? = nil
 
     // 削除の連鎖に必要な、TaskItem.game の逆参照。
     @Relationship(deleteRule: .cascade, inverse: \TaskItem.game)
     var tasks: [TaskItem] = []
+
+    // 画像の記録もゲーム削除時に連鎖削除する。実ファイルは保存成功後に削除する。
+    @Relationship(deleteRule: .cascade, inverse: \GameImageRecord.game)
+    var imageRecords: [GameImageRecord] = []
 
     init(
         name: String,

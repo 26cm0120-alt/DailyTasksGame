@@ -1,5 +1,6 @@
 import AppCore
 import SwiftUI
+import UIKit
 
 struct TodayTaskData: Identifiable {
     let task: TaskItem
@@ -17,29 +18,28 @@ struct TodayCardData: Identifiable {
 
     var id: UUID { game.id }
 
-    init?(game: Game, tasks: [TaskItem], recordsByTask: [UUID: [CompletionRecord]], date: Date) {
-        let periods = game.isActive ? TaskCompletion.periods(for: game, now: date) : nil
-        let rows = tasks.filter(\.isEnabled).map { task in
-            let key = TaskCompletion.periodKey(for: task.kind, in: periods)
-            return TodayTaskData(
-                task: task,
-                periodKey: key,
-                isCompleted: TaskCompletion.isCompleted(in: recordsByTask[task.id, default: []], periodKey: key)
+    init?(
+        game: Game, tasks: [TaskItem], recordsByTask: [UUID: [CompletionRecord]], date: Date,
+        timeZone: TimeZone = .autoupdatingCurrent
+    ) {
+        guard game.isActive else { return nil }
+        let resolved = tasks.filter(\.isEnabled).compactMap { task -> (row: TodayTaskData, kind: TaskKind, end: Date)? in
+            // 判定できない期間を未完了として数えず、行・進捗・次の境界から同時に除く。
+            guard let period = TaskCompletion.period(for: task, now: date, timeZone: timeZone) else { return nil }
+            let row = TodayTaskData(
+                task: task, periodKey: period.key,
+                isCompleted: TaskCompletion.isCompleted(in: recordsByTask[task.id, default: []], periodKey: period.key)
             )
+            return (row, task.kind, period.end)
         }
+        let rows = resolved.map(\.row)
         let statuses: [TodayProgress.TaskStatus] = rows.map { $0.isCompleted ? .completed : .pending }
-        let disabled = Array(repeating: TodayProgress.TaskStatus.disabled, count: tasks.count - rows.count)
-        guard let progress = TodayProgress(isActive: game.isActive, tasks: statuses + disabled) else { return nil }
+        guard let progress = TodayProgress(isActive: game.isActive, tasks: statuses) else { return nil }
 
         self.game = game
         self.tasks = rows
         self.progress = progress
-        nextReset = periods.map { periods in
-            if periods.daily.end <= periods.weekly.end {
-                return (.daily, periods.daily.end)
-            }
-            return (.weekly, periods.weekly.end)
-        }
+        nextReset = resolved.min { $0.end < $1.end }.map { ($0.kind, $0.end) }
     }
 }
 
@@ -109,29 +109,44 @@ struct TodayGameCard: View {
     let isExpanded: Bool
     let toggleExpansion: () -> Void
     let toggleTask: (TodayTaskData) -> Void
+    @State private var thumbnail: UIImage?
 
     private var accent: Color { GamePaletteColors.color(at: data.game.colorPaletteIndex, scheme: colorScheme) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            NavigationLink {
-                GameDetailView(game: data.game)
-            } label: {
-                HStack(spacing: 9) {
-                    Circle().fill(accent).frame(width: 9, height: 9)
-                        .accessibilityHidden(true)
-                    Text(data.game.name)
-                        .font(.headline)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
+            HStack(spacing: 8) {
+                NavigationLink {
+                    GameDetailView(game: data.game)
+                } label: {
+                    HStack(spacing: 9) {
+                        Circle().fill(accent).frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
+                        if let thumbnail {
+                            Image(uiImage: thumbnail).resizable().scaledToFit()
+                                .frame(width: 40, height: 40).accessibilityHidden(true)
+                        }
+                        Text(data.game.name).font(.headline)
+                        Spacer(minLength: 8)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .navigationLinkIndicatorVisibility(.hidden)
+                .buttonStyle(.plain)
+                .accessibilityHint("ゲームの詳細を開く")
+
+                Button(action: toggleExpansion) {
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .frame(minHeight: 34)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(data.game.name)を\(isExpanded ? "折りたたむ" : "開く")")
+                .accessibilityValue(isExpanded ? "展開中" : "折りたたみ中")
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("ゲームの詳細を開く")
 
             resetLabel
 
@@ -173,7 +188,7 @@ struct TodayGameCard: View {
                         .font(.system(size: numberSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(accent)
-                    Text("件／全\(data.progress.total)件").foregroundStyle(.secondary)
+                    Text(isExpanded ? "件／全\(data.progress.total)件" : "件").foregroundStyle(.secondary)
                 }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -196,6 +211,9 @@ struct TodayGameCard: View {
                 .overlay {
                     shape.strokeBorder(.white.opacity(colorScheme == .dark ? 0.14 : 0.8))
                 }
+        }
+        .task(id: data.game.imageFileName) {
+            thumbnail = GameImageStore().load(data.game.imageFileName)
         }
     }
 
@@ -256,6 +274,7 @@ struct TodayGameCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(row.isCompleted ? "完了" : "未完了")
+        .accessibilityIdentifier("todayTask-\(row.id)")
     }
 }
 
