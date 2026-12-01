@@ -19,13 +19,7 @@ private struct GameDetailContent: View {
     @Query private var records: [CompletionRecord]
     @State private var editMode: EditMode = .inactive
     @State private var displayedMonth: Date?
-    @State private var isShowingGallery = false
-    @State private var isAddingTask = false
-    @State private var isEditingGame = false
-    @State private var reorderError: String?
-    @State private var deletionTarget: TaskItem?
-    @State private var deletionError: String?
-    @State private var completionError: String?
+    @State private var uiState = GameDetailUiState()
     @State private var completionTime = Date.now
     @State private var clockRevision = 0
 
@@ -40,6 +34,7 @@ private struct GameDetailContent: View {
     }
 
     var body: some View {
+        let displayedAlertID = uiState.alert?.id
         let taskBoundary = tasks.compactMap {
             TaskCompletion.period(for: $0, now: completionTime)?.end
         }.min()
@@ -55,11 +50,11 @@ private struct GameDetailContent: View {
                 .modifier(GameDetailPanel())
                 .modifier(TodayListRow())
             HStack(spacing: 12) {
-                Button { isEditingGame = true } label: {
+                Button { uiState.stepToEditGame() } label: {
                     Label("ゲームを編集", systemImage: "pencil")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                Button { isAddingTask = true } label: {
+                Button { uiState.stepToAddTask() } label: {
                     Label("タスクを追加", systemImage: "plus")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -68,7 +63,7 @@ private struct GameDetailContent: View {
             .buttonStyle(.bordered)
             .modifier(TodayListRow())
             Section("ギャラリー") {
-                Button { isShowingGallery = true } label: {
+                Button { uiState.stepToGallery() } label: {
                     GameGallerySummary(records: game.imageRecords)
                 }
                 .accessibilityIdentifier("detailGalleryLink")
@@ -81,7 +76,7 @@ private struct GameDetailContent: View {
                     task: task,
                     periodKey: periodKey,
                     toggle: { toggleCompletion(task, displayedKey: periodKey) },
-                    edit: { selectedTask = task }
+                    edit: { uiState.stepToEditTask(task) }
                 )
                 .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
@@ -135,55 +130,51 @@ private struct GameDetailContent: View {
                 }
             }
         }
-        .navigationDestination(isPresented: $isShowingGallery) {
+        .navigationDestination(isPresented: Binding(
+            get: { uiState.isShowingGallery },
+            set: { if $0 { uiState.stepToGallery() } else { uiState.dismissGallery() } }
+        )) {
             GameGalleryView(game: game)
         }
-        .sheet(isPresented: $isEditingGame, onDismiss: { updateCompletionTime() }) {
-            GameEditView(game: game)
+        .sheet(item: Binding(
+            get: { uiState.sheet },
+            set: { if $0 == nil { uiState.dismissSheet() } }
+        ), onDismiss: {
+            if uiState.consumeSheetDismissalRefresh() { updateCompletionTime() }
+        }) { sheet in
+            switch sheet {
+            case .editGame: GameEditView(game: game)
+            case .addTask: TaskAddView(game: game)
+            case let .editTask(task): TaskEditView(task: task)
+            }
         }
-        .sheet(isPresented: $isAddingTask) {
-            TaskAddView(game: game)
-        }
-        .sheet(item: $selectedTask, onDismiss: { updateCompletionTime() }) { task in
-            TaskEditView(task: task)
-        }
-        .alert("完了状態を更新できませんでした", isPresented: Binding(
-            get: { completionError != nil },
-            set: { if !$0 { completionError = nil } }
-        )) {
-            Button("OK", role: .cancel) { completionError = nil }
-        } message: {
-            Text(completionError ?? "")
-        }
-        .alert("並び順を保存できませんでした", isPresented: Binding(
-            get: { reorderError != nil },
-            set: { if !$0 { reorderError = nil } }
-        )) {
-            Button("OK", role: .cancel) { reorderError = nil }
-        } message: {
-            Text(reorderError ?? "")
-        }
-        .alert(item: $deletionTarget) { task in
-            Alert(
-                title: Text("タスクを削除しますか"),
-                message: Text("「\(task.title)」を削除します。\n完了記録も削除されます。"),
-                primaryButton: .destructive(Text("削除")) {
-                    deleteTask(task)
-                },
-                secondaryButton: .cancel(Text("やめる"))
-            )
-        }
-        .alert("タスクを削除できませんでした", isPresented: Binding(
-            get: { deletionError != nil },
-            set: { if !$0 { deletionError = nil } }
-        )) {
-            Button("OK", role: .cancel) { deletionError = nil }
-        } message: {
-            Text(deletionError ?? "")
+        .alert(item: Binding(
+            get: { uiState.alert },
+            set: { if $0 == nil { uiState.dismissAlert(ifMatching: displayedAlertID) } }
+        )) { alert in
+            switch alert {
+            case let .completionError(message):
+                Alert(title: Text("完了状態を更新できませんでした"), message: Text(message),
+                      dismissButton: .cancel(Text("OK")) { uiState.dismissAlert() })
+            case let .reorderError(message):
+                Alert(title: Text("並び順を保存できませんでした"), message: Text(message),
+                      dismissButton: .cancel(Text("OK")) { uiState.dismissAlert() })
+            case let .deletionError(message):
+                Alert(title: Text("タスクを削除できませんでした"), message: Text(message),
+                      dismissButton: .cancel(Text("OK")) { uiState.dismissAlert() })
+            case let .confirmDeletion(task):
+                Alert(
+                    title: Text("タスクを削除しますか"),
+                    message: Text("「\(task.title)」を削除します。\n完了記録も削除されます。"),
+                    primaryButton: .destructive(Text("削除")) {
+                        uiState.dismissAlert()
+                        deleteTask(task)
+                    },
+                    secondaryButton: .cancel(Text("やめる")) { uiState.dismissAlert() }
+                )
+            }
         }
     }
-
-    @State private var selectedTask: TaskItem?
 
     private func moveMonth(_ offset: Int, from month: Date) {
         displayedMonth = Calendar(identifier: .gregorian).date(byAdding: .month, value: offset, to: month)
@@ -231,7 +222,7 @@ private struct GameDetailContent: View {
         } catch is CancellationError {
             // 画面が閉じるか、待機する境界が変わった。
         } catch {
-            completionError = error.localizedDescription
+            uiState.stepToCompletionError(error.localizedDescription)
         }
     }
 
@@ -241,7 +232,7 @@ private struct GameDetailContent: View {
         do {
             try TaskCompletion.toggleDisplayedTaskPeriod(displayedKey, for: task, context: modelContext, now: now)
         } catch {
-            completionError = error.localizedDescription
+            uiState.stepToCompletionError(error.localizedDescription)
         }
     }
 
@@ -257,13 +248,13 @@ private struct GameDetailContent: View {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            reorderError = error.localizedDescription
+            uiState.stepToReorderError(error.localizedDescription)
         }
     }
 
     private func requestTaskDeletion(at offsets: IndexSet) {
         guard let index = offsets.first, tasks.indices.contains(index) else { return }
-        deletionTarget = tasks[index]
+        uiState.stepToDeletionConfirmation(tasks[index])
     }
 
     private func deleteTask(_ task: TaskItem) {
@@ -278,8 +269,94 @@ private struct GameDetailContent: View {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            deletionError = error.localizedDescription
+            uiState.stepToDeletionError(error.localizedDescription)
         }
+    }
+}
+
+// 表示するシート・アラートは各1件だけにし、変更を名前付きの遷移に限定する。
+// 単体テストから検証できるようinternalとし、状態の書き込みはこの型の中に閉じる。
+struct GameDetailUiState {
+    enum Sheet: Identifiable {
+        case editGame
+        case addTask
+        case editTask(TaskItem)
+
+        enum ID: Hashable {
+            case editGame, addTask, editTask(UUID)
+        }
+
+        var id: ID {
+            switch self {
+            case .editGame: .editGame
+            case .addTask: .addTask
+            case let .editTask(task): .editTask(task.id)
+            }
+        }
+    }
+
+    enum PresentedAlert: Identifiable {
+        case completionError(String)
+        case reorderError(String)
+        case deletionError(String)
+        case confirmDeletion(TaskItem)
+
+        enum ID: Hashable {
+            case completionError, reorderError, deletionError, confirmDeletion(UUID)
+        }
+
+        var id: ID {
+            switch self {
+            case .completionError: .completionError
+            case .reorderError: .reorderError
+            case .deletionError: .deletionError
+            case let .confirmDeletion(task): .confirmDeletion(task.id)
+            }
+        }
+    }
+
+    private(set) var sheet: Sheet?
+    private(set) var alert: PresentedAlert?
+    private(set) var isShowingGallery = false
+    private var refreshAfterSheetDismissal = false
+
+    mutating func stepToEditGame() {
+        sheet = .editGame
+        refreshAfterSheetDismissal = true
+    }
+
+    mutating func stepToAddTask() {
+        sheet = .addTask
+        refreshAfterSheetDismissal = false
+    }
+
+    mutating func stepToEditTask(_ task: TaskItem) {
+        sheet = .editTask(task)
+        refreshAfterSheetDismissal = true
+    }
+
+    mutating func stepToGallery() { isShowingGallery = true }
+    mutating func dismissGallery() { isShowingGallery = false }
+    mutating func stepToCompletionError(_ message: String) { alert = .completionError(message) }
+    mutating func stepToReorderError(_ message: String) { alert = .reorderError(message) }
+    mutating func stepToDeletionError(_ message: String) { alert = .deletionError(message) }
+    mutating func stepToDeletionConfirmation(_ task: TaskItem) { alert = .confirmDeletion(task) }
+    mutating func dismissAlert() { alert = nil }
+
+    // 削除確認の後に保存エラーへ進んだ場合、古い確認のdismissで新しいエラーを消さない。
+    mutating func dismissAlert(ifMatching id: PresentedAlert.ID?) {
+        guard alert?.id == id else { return }
+        dismissAlert()
+    }
+
+    // SwiftUIが先にBindingをnilにしても、onDismissで閉じた種類を判定できるよう残す。
+    mutating func dismissSheet() { sheet = nil }
+
+    mutating func consumeSheetDismissalRefresh() -> Bool {
+        let refresh = refreshAfterSheetDismissal
+        sheet = nil
+        refreshAfterSheetDismissal = false
+        return refresh
     }
 }
 
