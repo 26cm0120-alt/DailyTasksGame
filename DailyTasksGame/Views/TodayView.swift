@@ -240,7 +240,9 @@ struct TodayView: View {
         defer { updateCompletionTime(to: now) }
         guard row.task.isEnabled, row.task.game.isActive else { return }
         do {
-            try TaskCompletion.toggleDisplayedTaskPeriod(row.periodKey, for: row.task, context: modelContext, now: now)
+            if try TaskCompletion.toggleDisplayedTaskPeriod(row.periodKey, for: row.task, context: modelContext, now: now) {
+                NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+            }
         } catch {
             completionError = error.localizedDescription
         }
@@ -280,6 +282,7 @@ struct TodayView: View {
 
         do {
             try modelContext.save()
+            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
         } catch {
             modelContext.rollback()
             deletionError = error.localizedDescription

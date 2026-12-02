@@ -115,6 +115,7 @@ struct GameEditView: View {
                 previous.restore(game)
                 try modelContext.save()
             }
+            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
             dismiss()
         } catch {
             // モデルの変更を戻しても、再入力用のStateはそのまま保持する。

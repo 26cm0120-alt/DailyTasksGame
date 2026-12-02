@@ -104,6 +104,7 @@ struct TaskEditView: View {
 
         do {
             try modelContext.save()
+            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
             dismiss()
         } catch {
             modelContext.rollback()
