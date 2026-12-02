@@ -88,35 +88,38 @@ enum TaskCompletion {
         try apply(.toggle, to: task, periodKey: displayedKey, context: context, now: now)
     }
 
-    // 今日画面の既存経路とは分け、詳細画面はタスクごとの境界を照合する。
+    // タスクごとの境界を照合し、完了状態の変更を保存できたときだけ true を返す。
+    @discardableResult
     static func toggleDisplayedTaskPeriod(
         _ displayedKey: String?, for task: TaskItem, context: ModelContext,
         now: Date, timeZone: TimeZone = .autoupdatingCurrent
-    ) throws {
+    ) throws -> Bool {
         let currentKey = period(for: task, now: now, timeZone: timeZone)?.key
-        guard displayedKey == currentKey else { return }
+        guard displayedKey == currentKey else { return false }
         guard let displayedKey else { throw CompletionError.periodUnavailable }
-        try apply(.toggle, to: task, periodKey: displayedKey, context: context, now: now)
+        return try apply(.toggle, to: task, periodKey: displayedKey, context: context, now: now)
     }
 
+    @discardableResult
     private static func apply(
         _ change: Change, to task: TaskItem, periodKey key: String, context: ModelContext, now: Date
-    ) throws {
+    ) throws -> Bool {
         let taskID = task.id
         let matching = try context.fetch(FetchDescriptor<CompletionRecord>(
             predicate: #Predicate { $0.task.id == taskID && $0.periodKey == key }
         ))
         let shouldComplete = change == .complete || (change == .toggle && matching.isEmpty)
         if shouldComplete {
-            guard matching.isEmpty else { return }
+            guard matching.isEmpty else { return false }
             context.insert(CompletionRecord(task: task, periodKey: key, completedAt: now))
         } else {
-            guard !matching.isEmpty else { return }
+            guard !matching.isEmpty else { return false }
             matching.forEach { context.delete($0) }
         }
 
         do {
             try context.save()
+            return true
         } catch {
             // 永続化できなかった挿入・削除を元に戻す。
             context.rollback()

@@ -6,8 +6,19 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(NotificationSettingsStore.enabledKey)
+    private var notificationsEnabled = NotificationSettingsStore.defaultEnabled
+    @AppStorage(NotificationSettingsStore.leadTimeKey)
+    private var leadTimeMinutes = NotificationSettingsStore.defaultLeadTimeMinutes
+
+    @AppStorage(AppearanceSettingsStore.modeKey)
+    private var appearanceMode = AppearanceSettingsStore.defaultMode
+
     var body: some View {
         TabView {
             TodayView()
@@ -25,6 +36,16 @@ struct ContentView: View {
                     Label("設定", systemImage: "gearshape")
                 }
         }
+        .preferredColorScheme(appearanceMode.colorScheme)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { refreshNotifications() }
+        }
+        .onChange(of: notificationsEnabled) { refreshNotifications() }
+        .onChange(of: leadTimeMinutes) { refreshNotifications() }
+    }
+
+    private func refreshNotifications() {
+        NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
     }
 }
 

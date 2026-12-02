@@ -230,7 +230,9 @@ private struct GameDetailContent: View {
         let now = Date.now
         defer { updateCompletionTime(to: now) }
         do {
-            try TaskCompletion.toggleDisplayedTaskPeriod(displayedKey, for: task, context: modelContext, now: now)
+            if try TaskCompletion.toggleDisplayedTaskPeriod(displayedKey, for: task, context: modelContext, now: now) {
+                NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+            }
         } catch {
             uiState.stepToCompletionError(error.localizedDescription)
         }
@@ -267,6 +269,7 @@ private struct GameDetailContent: View {
 
         do {
             try modelContext.save()
+            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
         } catch {
             modelContext.rollback()
             uiState.stepToDeletionError(error.localizedDescription)
