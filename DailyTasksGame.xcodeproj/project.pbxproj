@@ -420,6 +420,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				CODE_SIGN_ENTITLEMENTS = DailyTasksGame/DailyTasksGame.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = jp.ac.jec.cm0120.DailyTasksGame;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -453,6 +454,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				CODE_SIGN_ENTITLEMENTS = DailyTasksGame/DailyTasksGame.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = jp.ac.jec.cm0120.DailyTasksGame;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
