@@ -1,7 +1,82 @@
+import SwiftData
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @AppStorage(NotificationSettingsStore.enabledKey)
+    private var notificationsEnabled = NotificationSettingsStore.defaultEnabled
+    @AppStorage(NotificationSettingsStore.leadTimeKey)
+    private var leadTimeMinutes = NotificationSettingsStore.defaultLeadTimeMinutes
+    @State private var authorization: NotificationAuthorization.State?
+    @State private var isRequestingAuthorization = false
+
+    private let leadTimeOptions = [0, 15, 30, 60, 120, 180]
+
     var body: some View {
-        Text("設定")
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("リセット前の通知", isOn: Binding(
+                        get: { notificationsEnabled },
+                        set: { setNotificationsEnabled($0) }
+                    ))
+                    .accessibilityIdentifier("notificationsEnabled")
+
+                    Picker("通知タイミング", selection: $leadTimeMinutes) {
+                        ForEach(leadTimeOptions, id: \.self) { minutes in
+                            Text("リセットの\(minutes)分前").tag(minutes)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("notificationLeadTime")
+
+                    if authorization == .denied {
+                        Text("通知の許可が拒否されています。通知をオンにしても届きません。設定アプリで通知を許可できます。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Button("設定アプリを開く", action: openSystemSettings)
+                    } else if authorization == .notDetermined {
+                        Text("通知は未許可です。リセット前の通知をオンにすると許可をリクエストします。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else if authorization == .unavailable {
+                        Text("現在の権限では通知が届きません。設定アプリで通知の許可状態を確認してください。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("通知")
+                }
+            }
+            .navigationTitle("設定")
+        }
+        .task(id: scenePhase == .active && !isRequestingAuthorization) {
+            guard scenePhase == .active, !isRequestingAuthorization else { return }
+            let state = await NotificationAuthorization.status()
+            guard !Task.isCancelled else { return }
+            authorization = state
+        }
+    }
+
+    private func setNotificationsEnabled(_ isEnabled: Bool) {
+        guard isEnabled != notificationsEnabled else { return }
+        notificationsEnabled = isEnabled
+        guard isEnabled, !isRequestingAuthorization else { return }
+
+        isRequestingAuthorization = true
+        Task {
+            authorization = await NotificationAuthorization.request()
+            isRequestingAuthorization = false
+            // 設定変更時の再登録に加え、許可ダイアログの回答が反映された状態でもう一度登録する。
+            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+        }
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openURL(url)
     }
 }
