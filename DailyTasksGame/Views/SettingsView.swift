@@ -10,6 +10,8 @@ struct SettingsView: View {
     private var notificationsEnabled = NotificationSettingsStore.defaultEnabled
     @AppStorage(NotificationSettingsStore.leadTimeKey)
     private var leadTimeMinutes = NotificationSettingsStore.defaultLeadTimeMinutes
+    @AppStorage(AppearanceSettingsStore.modeKey)
+    private var appearanceMode = AppearanceSettingsStore.defaultMode
     @State private var authorization: NotificationAuthorization.State?
     @State private var isRequestingAuthorization = false
 
@@ -18,6 +20,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("外観") {
+                    Picker("外観モード", selection: $appearanceMode) {
+                        ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
                 Section {
                     Toggle("リセット前の通知", isOn: Binding(
                         get: { notificationsEnabled },
@@ -50,6 +61,14 @@ struct SettingsView: View {
                 } header: {
                     Text("通知")
                 }
+
+                Section("アプリ情報") {
+                    LabeledContent("バージョン", value: appVersion)
+                        .accessibilityIdentifier("appVersion")
+                    Text("データはこの端末内にのみ保存されます。外部のサーバーへ送信されることはありません。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("設定")
         }
@@ -59,6 +78,10 @@ struct SettingsView: View {
             guard !Task.isCancelled else { return }
             authorization = state
         }
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     private func setNotificationsEnabled(_ isEnabled: Bool) {

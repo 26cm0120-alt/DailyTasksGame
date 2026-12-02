@@ -16,6 +16,9 @@ struct ContentView: View {
     @AppStorage(NotificationSettingsStore.leadTimeKey)
     private var leadTimeMinutes = NotificationSettingsStore.defaultLeadTimeMinutes
 
+    @AppStorage(AppearanceSettingsStore.modeKey)
+    private var appearanceMode = AppearanceSettingsStore.defaultMode
+
     var body: some View {
         TabView {
             TodayView()
@@ -33,6 +36,7 @@ struct ContentView: View {
                     Label("設定", systemImage: "gearshape")
                 }
         }
+        .preferredColorScheme(appearanceMode.colorScheme)
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { refreshNotifications() }
         }
