@@ -5,6 +5,7 @@
 //  Created by cmStudent on 2026/11/16.
 //
 
+import Combine
 import SwiftUI
 import SwiftData
 
@@ -39,6 +40,11 @@ struct ContentView: View {
         .preferredColorScheme(appearanceMode.colorScheme)
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { refreshNotifications() }
+        }
+        .onDeviceClockChange { WidgetTimelineRefresh.request() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+            .receive(on: DispatchQueue.main)) { _ in
+            WidgetTimelineRefresh.request()
         }
         .onChange(of: notificationsEnabled) { refreshNotifications() }
         .onChange(of: leadTimeMinutes) { refreshNotifications() }

@@ -241,7 +241,7 @@ struct TodayView: View {
         guard row.task.isEnabled, row.task.game.isActive else { return }
         do {
             if try TaskCompletion.toggleDisplayedTaskPeriod(row.periodKey, for: row.task, context: modelContext, now: now) {
-                NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+                TaskDataRefresh.afterSave(context: modelContext)
             }
         } catch {
             completionError = error.localizedDescription
@@ -258,6 +258,7 @@ struct TodayView: View {
 
         do {
             try modelContext.save()
+            WidgetTimelineRefresh.request()
         } catch {
             modelContext.rollback()
             reorderError = error.localizedDescription
@@ -282,7 +283,7 @@ struct TodayView: View {
 
         do {
             try modelContext.save()
-            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+            TaskDataRefresh.afterSave(context: modelContext)
         } catch {
             modelContext.rollback()
             deletionError = error.localizedDescription

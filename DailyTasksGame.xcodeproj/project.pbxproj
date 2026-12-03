@@ -19,6 +19,9 @@
 		A052A000000000000000002E /* PublishedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A000000000000000001A /* PublishedStore.swift */; };
 		A052A000000000000000002F /* WidgetTaskSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A000000000000000001B /* WidgetTaskSummary.swift */; };
 		A052A0000000000000000030 /* DailyTasksWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A000000000000000001C /* DailyTasksWidget.swift */; };
+		A052A0000000000000000031 /* GamePaletteColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A0000000000000000041 /* GamePaletteColors.swift */; };
+		A052A0000000000000000032 /* TodayAurora.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A0000000000000000042 /* TodayAurora.swift */; };
+		A052A0000000000000000033 /* WidgetTimelineRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A052A0000000000000000043 /* WidgetTimelineRefresh.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +76,9 @@
 		A052A000000000000000001A /* PublishedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PublishedStore.swift; path = DailyTasksGame/Models/PublishedStore.swift; sourceTree = SOURCE_ROOT; };
 		A052A000000000000000001B /* WidgetTaskSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetTaskSummary.swift; path = DailyTasksGame/Models/WidgetTaskSummary.swift; sourceTree = SOURCE_ROOT; };
 		A052A000000000000000001C /* DailyTasksWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyTasksWidget.swift; sourceTree = "<group>"; };
+		A052A0000000000000000041 /* GamePaletteColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GamePaletteColors.swift; path = DailyTasksGame/Views/GamePaletteColors.swift; sourceTree = SOURCE_ROOT; };
+		A052A0000000000000000042 /* TodayAurora.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TodayAurora.swift; path = DailyTasksGame/Views/TodayAurora.swift; sourceTree = SOURCE_ROOT; };
+		A052A0000000000000000043 /* WidgetTimelineRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetTimelineRefresh.swift; path = DailyTasksGame/Models/WidgetTimelineRefresh.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -160,6 +166,9 @@
 				A052A0000000000000000019 /* TaskCompletion.swift */,
 				A052A000000000000000001A /* PublishedStore.swift */,
 				A052A000000000000000001B /* WidgetTaskSummary.swift */,
+				A052A0000000000000000041 /* GamePaletteColors.swift */,
+				A052A0000000000000000042 /* TodayAurora.swift */,
+				A052A0000000000000000043 /* WidgetTimelineRefresh.swift */,
 				A052A000000000000000001C /* DailyTasksWidget.swift */,
 			);
 			path = DailyTasksGameWidgets;
@@ -372,6 +381,9 @@
 				A052A000000000000000002D /* TaskCompletion.swift in Sources */,
 				A052A000000000000000002E /* PublishedStore.swift in Sources */,
 				A052A000000000000000002F /* WidgetTaskSummary.swift in Sources */,
+				A052A0000000000000000031 /* GamePaletteColors.swift in Sources */,
+				A052A0000000000000000032 /* TodayAurora.swift in Sources */,
+				A052A0000000000000000033 /* WidgetTimelineRefresh.swift in Sources */,
 				A052A0000000000000000030 /* DailyTasksWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

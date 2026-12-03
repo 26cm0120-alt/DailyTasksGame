@@ -21,17 +21,21 @@ struct ApplicationStore {
     static func open() throws -> ModelContainer {
         let legacy = ModelConfiguration(schema: PublishedStore.schema, groupContainer: .none, cloudKitDatabase: .none)
         let group = try PublishedStore.groupDirectory()
-        return try ApplicationStore(legacyURL: legacy.url, groupDirectory: group).open()
+        return try ApplicationStore(legacyURL: legacy.url, groupDirectory: group).open(didPublish: WidgetTimelineRefresh.request)
     }
 
-    func open(verify: (StoreSnapshot, StoreSnapshot) -> Bool = { $0 == $1 }) throws -> ModelContainer {
+    func open(
+        didPublish: () -> Void = {}, verify: (StoreSnapshot, StoreSnapshot) -> Bool = { $0 == $1 }
+    ) throws -> ModelContainer {
         if try exists(publicationURL) {
             return try Self.container(at: PublishedStore.publishedURL(in: groupDirectory))
         }
 
         let legacy = try exists(legacyURL) ? Self.container(at: legacyURL) : nil
         do {
-            return try prepareAndPublish(legacy: legacy, verify: verify)
+            let container = try prepareAndPublish(legacy: legacy, verify: verify)
+            didPublish()
+            return container
         } catch {
             guard let legacy else { throw error }
             Logger(subsystem: "jp.ac.jec.cm0120.DailyTasksGame", category: "StoreMigration")

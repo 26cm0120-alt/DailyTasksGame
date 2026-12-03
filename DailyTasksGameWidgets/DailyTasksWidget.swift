@@ -48,50 +48,81 @@ private struct RemainingTasksProvider: TimelineProvider {
 
 private struct RemainingTasksView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: RemainingTasksEntry
+
+    private var isSmall: Bool { family == .systemSmall }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let summary = entry.summary {
-                switch summary.state {
-                case .noGames: Text("ゲームを登録")
-                case .noActiveGames: Text("有効なゲームがありません")
-                case .noTasks:
-                    Text("残り 0 件").font(.headline)
-                    Text("対象タスクがありません")
-                case .complete: Text("すべて完了").font(.headline)
-                case .remaining: Text("残り \(summary.remaining) 件").font(.headline)
-                }
-
-                if family == .systemMedium {
+                headline(for: summary)
+                if !isSmall {
                     ForEach(summary.visibleGames) { game in
-                        HStack {
-                            Text(game.name).lineLimit(1)
-                            Spacer()
-                            Text("残り \(game.progress.remaining) 件")
-                        }
-                        .font(.subheadline)
+                        gameRow(game)
                     }
                     if summary.hiddenGameCount > 0 {
                         Text("ほか \(summary.hiddenGameCount) ゲーム")
-                            .font(.caption)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                 }
             } else {
-                Text("アプリを開いてください")
+                Text("アプリを開いてください").font(.headline)
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .containerBackground(for: .widget) { Color(uiColor: .systemBackground) }
+        .containerBackground(for: .widget) { TodayAurora() }
+    }
+
+    @ViewBuilder
+    private func headline(for summary: WidgetTaskSummary) -> some View {
+        switch summary.state {
+        case .noGames:
+            Text("ゲームを登録").font(.headline)
+        case .noActiveGames:
+            Text("有効なゲームがありません").font(.headline)
+        case .noTasks:
+            remainingCount(0)
+            Text("対象タスクがありません").font(.caption)
+        case .complete:
+            Text("すべて完了").font(.headline)
+        case .remaining:
+            remainingCount(summary.remaining)
+        }
+    }
+
+    private func remainingCount(_ count: Int) -> some View {
+        let number = Text(count, format: .number)
+            .font(.system(size: isSmall ? 42 : 25, weight: .bold, design: .rounded))
+            .monospacedDigit()
+        return Text("残り \(number) 件")
+            .font(.subheadline.weight(.semibold))
+    }
+
+    private func gameRow(_ game: WidgetTaskSummary.GameRow) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: colorScheme))
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Text(game.name)
+            Spacer(minLength: 4)
+            Text("残り \(game.progress.remaining) 件")
+                .monospacedDigit()
+                .layoutPriority(1)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }
 
 @main
 struct DailyTasksWidget: Widget {
-    static let kind = "DailyTasksWidget"
-
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: RemainingTasksProvider()) { entry in
+        StaticConfiguration(kind: WidgetTimelineRefresh.kind, provider: RemainingTasksProvider()) { entry in
             RemainingTasksView(entry: entry)
         }
         .configurationDisplayName("今日の残り")

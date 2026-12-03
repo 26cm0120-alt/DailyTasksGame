@@ -12,6 +12,7 @@ struct WidgetTaskSummary {
     struct GameRow: Identifiable {
         let id: UUID
         let name: String
+        let colorPaletteIndex: Int
         let progress: TodayProgress
     }
 
@@ -41,7 +42,7 @@ struct WidgetTaskSummary {
                     ? .completed : .pending
             }
             guard let progress = TodayProgress(isActive: game.isActive, tasks: statuses) else { return nil }
-            return GameRow(id: game.id, name: game.name, progress: progress)
+            return GameRow(id: game.id, name: game.name, colorPaletteIndex: game.colorPaletteIndex, progress: progress)
         }
 
         // 今日画面と同じく、完了ゲームは進行中のゲームの後ろに並べる。

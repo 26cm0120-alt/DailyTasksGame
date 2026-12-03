@@ -43,10 +43,10 @@ struct ApplicationStoreTests {
             destination.mainContext.insert(game)
             try destination.mainContext.save()
 
-            let reopened = try store.open { _, _ in
+            let reopened = try store.open(verify: { _, _ in
                 Issue.record("公開済みストアで移行が再実行された")
                 return false
-            }
+            })
             #expect(reopened.configurations == destination.configurations)
             let games = try reopened.mainContext.fetch(FetchDescriptor<Game>())
             #expect(games.contains { $0.id == game.id })
@@ -57,7 +57,7 @@ struct ApplicationStoreTests {
     @Test func validationFailureKeepsLegacyAndRetryUsesLatestData() throws {
         try withStore { store in
             _ = try seed(store.legacyURL)
-            let fallback = try store.open { _, _ in false }
+            let fallback = try store.open(verify: { _, _ in false })
             #expect(fallback.configurations.first?.url == store.legacyURL)
             let unpublished = try FileManager.default.contentsOfDirectory(atPath: store.groupDirectory.path)
             #expect(unpublished.isEmpty)
@@ -80,6 +80,34 @@ struct ApplicationStoreTests {
             try FileManager.default.removeItem(at: url)
             #expect(throws: (any Error).self) { try store.open() }
             #expect(!FileManager.default.fileExists(atPath: url.path))
+        }
+    }
+
+    @Test func publicationRequestsReloadOnlyAfterSuccessfulFirstPublication() throws {
+        try withStore { store in
+            _ = try seed(store.legacyURL)
+            var reloadCount = 0
+            _ = try store.open(didPublish: { reloadCount += 1 }, verify: { _, _ in false })
+            #expect(reloadCount == 0)
+
+            var publishedURL: URL?
+            _ = try store.open(didPublish: {
+                reloadCount += 1
+                publishedURL = try? PublishedStore.publishedURL(in: store.groupDirectory)
+            })
+            #expect(reloadCount == 1)
+            #expect(publishedURL != nil)
+
+            _ = try store.open(didPublish: { reloadCount += 1 })
+            #expect(reloadCount == 1)
+        }
+    }
+
+    @Test func freshSharedStoreRequestsReloadOnPublication() throws {
+        try withStore { store in
+            var reloadCount = 0
+            _ = try store.open(didPublish: { reloadCount += 1 })
+            #expect(reloadCount == 1)
         }
     }
 
