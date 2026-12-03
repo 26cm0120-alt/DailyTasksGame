@@ -26,6 +26,21 @@ struct StatisticsView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
+                            NavigationLink {
+                                DailyRecordsView(games: games)
+                            } label: {
+                                HStack {
+                                    Label("その日の記録", systemImage: "photo.on.rectangle")
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(14)
+                                .foregroundStyle(.primary)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain)
                             gamePicker
                             if let weeks = StatisticsData.weeks(
                                 games: games, tasks: tasks, records: records,

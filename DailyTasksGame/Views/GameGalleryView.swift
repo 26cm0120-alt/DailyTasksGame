@@ -176,16 +176,7 @@ private struct GalleryRecordDetail: View {
                 if item.names.isEmpty {
                     ContentUnavailableView("画像がありません", systemImage: "photo")
                 } else {
-                    TabView {
-                        ForEach(Array(item.names.enumerated()), id: \.offset) { index, name in
-                            VStack {
-                                RecordThumbnail(name: name)
-                                Text("\(index + 1) / \(item.names.count)").font(.caption)
-                            }
-                            .padding()
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .always))
+                    RecordImagePages(names: item.names)
                 }
                 if let memo = item.memo, !memo.isEmpty {
                     ScrollView { Text(memo).frame(maxWidth: .infinity, alignment: .leading).padding() }
@@ -209,7 +200,7 @@ private struct GalleryRecordDetail: View {
     }
 }
 
-private struct RecordThumbnail: View {
+struct RecordThumbnail: View {
     let name: String?
     @State private var image: UIImage?
 
@@ -221,5 +212,22 @@ private struct RecordThumbnail: View {
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
         .task(id: name) { image = RecordImageStore().load(name) }
         .accessibilityLabel(image == nil ? "画像なし、または読み込みできません" : "記録の画像")
+    }
+}
+
+struct RecordImagePages: View {
+    let names: [String]
+
+    var body: some View {
+        TabView {
+            ForEach(Array(names.enumerated()), id: \.offset) { index, name in
+                VStack {
+                    RecordThumbnail(name: name)
+                    Text("\(index + 1) / \(names.count)").font(.caption)
+                }
+                .padding()
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .always))
     }
 }
