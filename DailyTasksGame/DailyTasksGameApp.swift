@@ -10,10 +10,21 @@ import SwiftData
 
 @main
 struct DailyTasksGameApp: App {
+    private let store = Result { try ApplicationStore.open() }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            switch store {
+            case let .success(container):
+                ContentView()
+                    .modelContainer(container)
+            case let .failure(error):
+                ContentUnavailableView {
+                    Label("データを開けませんでした", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                }
+            }
         }
-        .modelContainer(for: [Game.self, TaskItem.self, CompletionRecord.self, GameImageRecord.self])
     }
 }

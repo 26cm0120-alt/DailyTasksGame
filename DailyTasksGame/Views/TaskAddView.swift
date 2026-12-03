@@ -89,7 +89,7 @@ struct TaskAddView: View {
                 modelContext.rollback()
                 throw error
             }
-            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+            TaskDataRefresh.afterSave(context: modelContext)
             dismiss()
         } catch {
             saveError = error.localizedDescription

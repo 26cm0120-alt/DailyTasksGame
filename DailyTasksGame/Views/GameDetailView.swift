@@ -231,7 +231,7 @@ private struct GameDetailContent: View {
         defer { updateCompletionTime(to: now) }
         do {
             if try TaskCompletion.toggleDisplayedTaskPeriod(displayedKey, for: task, context: modelContext, now: now) {
-                NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+                TaskDataRefresh.afterSave(context: modelContext)
             }
         } catch {
             uiState.stepToCompletionError(error.localizedDescription)
@@ -248,6 +248,7 @@ private struct GameDetailContent: View {
 
         do {
             try modelContext.save()
+            WidgetTimelineRefresh.request()
         } catch {
             modelContext.rollback()
             uiState.stepToReorderError(error.localizedDescription)
@@ -269,7 +270,7 @@ private struct GameDetailContent: View {
 
         do {
             try modelContext.save()
-            NotificationRefreshCoordinator.shared.requestRefresh(context: modelContext)
+            TaskDataRefresh.afterSave(context: modelContext)
         } catch {
             modelContext.rollback()
             uiState.stepToDeletionError(error.localizedDescription)
