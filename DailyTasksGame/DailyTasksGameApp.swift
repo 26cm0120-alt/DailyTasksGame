@@ -10,7 +10,15 @@ import SwiftData
 
 @main
 struct DailyTasksGameApp: App {
-    private let store = Result { try ApplicationStore.open() }
+    private let store = Result {
+        #if DEBUG
+        // UIテストでは実データに触れず、起動エラーの表示を確認する。
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-store-open-error") {
+            throw PublishedStore.StoreError.publishedStoreMissing
+        }
+        #endif
+        return try ApplicationStore.open()
+    }
 
     var body: some Scene {
         WindowGroup {
