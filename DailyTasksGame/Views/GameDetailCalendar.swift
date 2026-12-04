@@ -23,7 +23,7 @@ struct GameDetailCalendar: View {
             }
             .buttonStyle(.plain)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 6) {
-                ForEach(Array(["日", "月", "火", "水", "木", "金", "土"].enumerated()), id: \.offset) { _, name in
+                ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { name in
                     Text(name).font(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(0..<data.leadingEmptyCount, id: \.self) { _ in
