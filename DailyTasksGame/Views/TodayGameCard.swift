@@ -76,7 +76,7 @@ struct TodayHeader: View {
 
     private var title: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(date, format: .dateTime.month().day().weekday(.abbreviated).locale(Locale(identifier: "ja_JP")))
+            Text(verbatim: TodayDateFormat.header.string(from: date))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text("今日のタスク")
@@ -209,8 +209,9 @@ struct TodayGameCard: View {
                     ))
                 }
                 .overlay {
-                    shape.strokeBorder(.white.opacity(colorScheme == .dark ? 0.14 : 0.8))
+                    shape.strokeBorder(colorScheme == .dark ? .white.opacity(0.14) : .black.opacity(0.12))
                 }
+                .shadow(color: colorScheme == .dark ? .clear : .black.opacity(0.10), radius: 8, y: 3)
         }
         .task(id: data.game.imageFileName) {
             thumbnail = GameImageStore().load(data.game.imageFileName)
@@ -221,17 +222,16 @@ struct TodayGameCard: View {
     private var resetLabel: some View {
         if let reset = data.nextReset {
             let kind = reset.kind == .daily ? "日次" : "週次"
-            let format: Date.FormatStyle = reset.kind == .daily
-                ? .dateTime.hour().minute()
-                : .dateTime.weekday(.abbreviated).hour().minute()
+            let formatter = reset.kind == .daily ? TodayDateFormat.dailyReset : TodayDateFormat.weeklyReset
+            let label = "\(kind)リセット \(formatter.string(from: reset.end))"
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
-                    Text("\(kind)リセット \(reset.end.formatted(format))")
+                    Text(verbatim: label)
                     Spacer()
                     countdown(to: reset.end)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(kind)リセット \(reset.end.formatted(format))")
+                    Text(verbatim: label)
                     countdown(to: reset.end)
                 }
             }
@@ -275,6 +275,21 @@ struct TodayGameCard: View {
         .buttonStyle(.plain)
         .accessibilityValue(row.isCompleted ? "完了" : "未完了")
         .accessibilityIdentifier("todayTask-\(row.id)")
+    }
+}
+
+private enum TodayDateFormat {
+    static let header = japaneseFormatter("M月d日（EEE）")
+    static let dailyReset = japaneseFormatter("HH:mm")
+    static let weeklyReset = japaneseFormatter("EEEE HH:mm")
+
+    private static func japaneseFormatter(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .autoupdatingCurrent
+        formatter.dateFormat = format
+        return formatter
     }
 }
 
