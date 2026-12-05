@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 
 struct TodayView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Game.sortOrder) private var games: [Game]
@@ -112,18 +113,27 @@ struct TodayView: View {
                 NavigationLink {
                     GameDetailView(game: game)
                 } label: {
-                    HStack {
+                    HStack(spacing: 9) {
+                        Circle()
+                            .fill(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: colorScheme))
+                            .frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
                         Text(game.name)
                         if !game.isActive {
                             Spacer()
-                            Text("休止中").foregroundStyle(.secondary)
+                            Text("休止中")
+                                .font(.subheadline)
+                                .foregroundStyle(.primary)
                         }
                     }
                 }
+                .listRowBackground(Rectangle().fill(.regularMaterial))
             }
             .onMove(perform: moveGames)
             .onDelete(perform: requestGameDeletion)
         }
+        .scrollContentBackground(.hidden)
+        .background(TodayAurora().ignoresSafeArea())
     }
 
     private func todayList(_ cards: [TodayCardData]) -> some View {
