@@ -111,6 +111,7 @@ struct StatisticsView: View {
 }
 
 private struct WeeklyAchievementChart: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let weeks: [WeeklyAchievementCalculator.Week]
     let timeZone: TimeZone
 
@@ -140,6 +141,9 @@ private struct WeeklyAchievementChart: View {
 
     private var chart: some View {
         let startLabels = weeks.map { $0.startDate.formatted(dayFormat) }
+        let axisLabels = dynamicTypeSize.isAccessibilitySize
+            ? Array(startLabels.prefix(1)) + Array(startLabels.dropFirst().suffix(1))
+            : startLabels
         return Chart(weeks, id: \.startDate) { week in
             if let rate = week.achievementRate {
                 BarMark(
@@ -153,8 +157,17 @@ private struct WeeklyAchievementChart: View {
         .chartXScale(domain: startLabels)
         .chartYScale(domain: 0.0...1.0)
         .chartXAxis {
-            AxisMarks(values: startLabels) { _ in
-                AxisValueLabel().foregroundStyle(.primary)
+            AxisMarks(values: axisLabels) { value in
+                if dynamicTypeSize.isAccessibilitySize, let label = value.as(String.self) {
+                    // 横軸は最初と最後の週を示し、各週の日付は下の一覧で読めるようにする。
+                    AxisValueLabel {
+                        Text(label)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.primary)
+                    }
+                } else {
+                    AxisValueLabel().foregroundStyle(.primary)
+                }
             }
         }
         .chartYAxis {
@@ -168,7 +181,7 @@ private struct WeeklyAchievementChart: View {
             }
         }
         .frame(height: 190)
-        // 4週分の日付が横軸で重ならないよう、軸の文字サイズだけに上限を設ける。
+        // 軸の文字がプロット領域を圧迫しないよう、グラフ内だけに上限を設ける。
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityHidden(true)
     }
