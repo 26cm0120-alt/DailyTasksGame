@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DailyRecordsView: View {
     let games: [Game]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var now: Date
@@ -80,18 +81,42 @@ struct DailyRecordsView: View {
     }
 
     private func dateSelector(today: Date, calendar: Calendar) -> some View {
-        HStack {
-            dateButton("前の日", icon: "chevron.left", offset: -1, calendar: calendar)
-            DatePicker("対象日", selection: $date, in: ...today, displayedComponents: .date)
-                .datePickerStyle(.compact)
-                .environment(\.calendar, calendar)
-                .environment(\.locale, Locale(identifier: "ja_JP"))
-                .accessibilityIdentifier("dailyRecordsDate")
-            dateButton("次の日", icon: "chevron.right", offset: 1, calendar: calendar)
-                .disabled(calendar.isDate(date, inSameDayAs: today))
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("対象日").accessibilityHidden(true)
+                    datePicker(today: today, calendar: calendar)
+                        .labelsHidden()
+                    HStack {
+                        dateButton("前の日", icon: "chevron.left", offset: -1, calendar: calendar)
+                        Spacer()
+                        nextDayButton(today: today, calendar: calendar)
+                    }
+                }
+                .padding(.vertical, 8)
+            } else {
+                HStack {
+                    dateButton("前の日", icon: "chevron.left", offset: -1, calendar: calendar)
+                    datePicker(today: today, calendar: calendar)
+                    nextDayButton(today: today, calendar: calendar)
+                }
+            }
         }
         .padding(.horizontal, 8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func datePicker(today: Date, calendar: Calendar) -> some View {
+        DatePicker("対象日", selection: $date, in: ...today, displayedComponents: .date)
+            .datePickerStyle(.compact)
+            .environment(\.calendar, calendar)
+            .environment(\.locale, Locale(identifier: "ja_JP"))
+            .accessibilityIdentifier("dailyRecordsDate")
+    }
+
+    private func nextDayButton(today: Date, calendar: Calendar) -> some View {
+        dateButton("次の日", icon: "chevron.right", offset: 1, calendar: calendar)
+            .disabled(calendar.isDate(date, inSameDayAs: today))
     }
 
     private func dateButton(_ title: String, icon: String, offset: Int, calendar: Calendar) -> some View {
@@ -108,15 +133,20 @@ struct DailyRecordsView: View {
     }
 
     private func gameCard(_ game: Game, entry: DailyRecordsData.Entry) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+        let headerLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return VStack(alignment: .leading, spacing: 10) {
+            headerLayout {
                 Label {
                     Text(game.name).font(.headline)
                 } icon: {
                     Image(systemName: "circle.fill").font(.caption2)
                         .foregroundStyle(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: colorScheme))
                 }
-                Spacer(minLength: 8)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 8)
+                }
                 Text(entry.state.rawValue).font(.subheadline)
             }
             if let key = entry.periodKey {

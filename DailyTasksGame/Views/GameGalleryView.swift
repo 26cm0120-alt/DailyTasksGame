@@ -24,6 +24,7 @@ struct GameGallerySummary: View {
 
 struct GameGalleryView: View {
     let game: Game
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var scheme
@@ -43,17 +44,35 @@ struct GameGalleryView: View {
                                            completions: completions, now: now)
         let boundary = phase == .active ? TaskCompletion.periods(for: game, now: now)?.daily.end : nil
         List {
-            HStack {
-                Circle().fill(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: scheme))
-                    .frame(width: 12, height: 12)
-                Text("\(game.name)の記録").font(.headline)
-                Spacer()
+            let headingLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout())
+            headingLayout {
+                HStack {
+                    Circle().fill(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: scheme))
+                        .frame(width: 12, height: 12)
+                        .accessibilityHidden(true)
+                    Text("\(game.name)の記録").font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
                 Text("全\(records.count)件").font(.subheadline).foregroundStyle(.secondary)
             }
             .listRowBackground(Color.clear)
             if records.isEmpty {
-                ContentUnavailableView("画像の記録はありません", systemImage: "photo.on.rectangle",
-                                       description: Text("このゲームの画像の記録がここに表示されます。"))
+                ContentUnavailableView {
+                    Label {
+                        Text("画像の記録はありません")
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "photo.on.rectangle")
+                    }
+                } description: {
+                    Text("このゲームの画像の記録がここに表示されます。")
+                }
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("galleryEmptyState")
             } else {
@@ -83,8 +102,16 @@ struct GameGalleryView: View {
                 }
             }
             Button { isAddingRecord = true } label: {
-                Label("画像を記録", systemImage: "photo.badge.plus")
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text("画像を記録")
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label("画像を記録", systemImage: "photo.badge.plus")
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
             .listRowBackground(Color.clear)

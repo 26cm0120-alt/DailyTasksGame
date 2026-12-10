@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TaskResetFields: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private static let weekdayNames = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"]
 
     let game: Game
@@ -12,11 +13,11 @@ struct TaskResetFields: View {
 
     var body: some View {
         Section {
-            Picker("リセット設定", selection: $usesCustomReset) {
-                Text("ゲームの設定に従う（\(gameResetDescription)）").tag(false)
-                Text("個別設定").tag(true)
+            if dynamicTypeSize.isAccessibilitySize {
+                resetModePicker.pickerStyle(.inline)
+            } else {
+                resetModePicker
             }
-            .accessibilityIdentifier("taskResetMode")
             if usesCustomReset {
                 if kind == .weekly {
                     Picker("曜日", selection: $weekday) {
@@ -43,6 +44,17 @@ struct TaskResetFields: View {
             usesCustomReset = false
             loadGameDefaults()
         }
+    }
+
+    private var resetModePicker: some View {
+        Picker("リセット設定", selection: $usesCustomReset) {
+            Text("ゲームの設定に従う（\(gameResetDescription)）")
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .tag(false)
+            Text("個別設定").tag(true)
+        }
+        .accessibilityIdentifier("taskResetMode")
     }
 
     private var gameResetDescription: String {

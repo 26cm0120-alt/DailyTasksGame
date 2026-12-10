@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct GameEditView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -38,7 +39,8 @@ struct GameEditView: View {
         NavigationStack {
             Form {
                 Section("名前") {
-                    TextField("ゲーム名（必須）", text: $name)
+                    TextField("ゲーム名（必須）", text: $name,
+                              axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal)
                 }
 
                 Section("テーマカラー") {

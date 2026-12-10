@@ -31,7 +31,10 @@ struct GameDetailCalendar: View {
                 }
                 ForEach(data.days) { day in
                     VStack(spacing: 4) {
-                        Text("\(day.number)").font(.callout.monospacedDigit())
+                        Text("\(day.number)")
+                            .font(.callout.monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                         mark(day.state).frame(width: 18, height: 18)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)

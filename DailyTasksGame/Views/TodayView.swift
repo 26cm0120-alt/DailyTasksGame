@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 
 struct TodayView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
@@ -12,6 +13,7 @@ struct TodayView: View {
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
     @Query private var records: [CompletionRecord]
     @State private var editMode: EditMode = .inactive
+    @State private var managedGame: Game?
     @State private var completionTime = Date.now
     @State private var clockRevision = 0
     @State private var expandedCompletedGames: Set<UUID> = []
@@ -37,6 +39,9 @@ struct TodayView: View {
                 } else {
                     todayList(cards)
                 }
+            }
+            .navigationDestination(item: $managedGame) { game in
+                GameDetailView(game: game)
             }
             .environment(\.editMode, $editMode)
             .navigationTitle("今日")
@@ -108,25 +113,43 @@ struct TodayView: View {
     }
 
     private var managementList: some View {
-        List {
+        let rowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 9))
+        return List {
             ForEach(games) { game in
-                NavigationLink {
-                    GameDetailView(game: game)
+                Button {
+                    managedGame = game
                 } label: {
                     HStack(spacing: 9) {
                         Circle()
                             .fill(GamePaletteColors.color(at: game.colorPaletteIndex, scheme: colorScheme))
                             .frame(width: 9, height: 9)
                             .accessibilityHidden(true)
-                        Text(game.name)
-                        if !game.isActive {
-                            Spacer()
-                            Text("休止中")
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
+                        rowLayout {
+                            Text(game.name)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Spacer(minLength: 0)
+                            }
+                            if !game.isActive {
+                                Text("休止中")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint("ゲームの詳細を開く")
                 .listRowBackground(Rectangle().fill(.regularMaterial))
             }
             .onMove(perform: moveGames)

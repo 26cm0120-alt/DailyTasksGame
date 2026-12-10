@@ -102,6 +102,7 @@ struct TodayHeader: View {
 }
 
 struct TodayGameCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .title2) private var numberSize = 32
     let data: TodayCardData
@@ -254,20 +255,29 @@ struct TodayGameCard: View {
         Button {
             toggleTask(row)
         } label: {
-            HStack(spacing: 10) {
+            let textLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 6))
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 10) {
                 Image(systemName: row.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(row.isCompleted ? accent : Color.secondary)
                     .accessibilityHidden(true)
-                Text(row.task.title)
-                    .font(.subheadline)
-                    .strikethrough(row.isCompleted)
-                    .foregroundStyle(row.isCompleted ? .secondary : .primary)
-                Spacer(minLength: 6)
-                Text(row.task.kind == .daily ? "デイリー" : "ウィークリー")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
+                textLayout {
+                    Text(row.task.title)
+                        .font(.subheadline)
+                        .strikethrough(row.isCompleted)
+                        .foregroundStyle(row.isCompleted ? .secondary : .primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer(minLength: 6)
+                    }
+                    Text(row.task.kind == .daily ? "デイリー" : "ウィークリー")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

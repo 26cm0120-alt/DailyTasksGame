@@ -4,6 +4,7 @@ import SwiftData
 import SwiftUI
 
 struct StatisticsView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Game.sortOrder) private var games: [Game]
     @Query private var tasks: [TaskItem]
@@ -85,9 +86,14 @@ struct StatisticsView: View {
     }
 
     private var gamePicker: some View {
-        HStack {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
+        return layout {
             Text("対象ゲーム").font(.subheadline)
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
             Picker("対象ゲーム", selection: $gameID) {
                 Text("全ゲーム").tag(nil as UUID?)
                 ForEach(games, id: \.id) { game in
@@ -97,7 +103,9 @@ struct StatisticsView: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("statisticsGameFilter")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 8 : 0)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 }
@@ -160,6 +168,8 @@ private struct WeeklyAchievementChart: View {
             }
         }
         .frame(height: 190)
+        // 4週分の日付が横軸で重ならないよう、軸の文字サイズだけに上限を設ける。
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityHidden(true)
     }
 
@@ -179,13 +189,19 @@ private struct WeeklyAchievementChart: View {
     }
 
     private func weekPeriod(_ week: WeeklyAchievementCalculator.Week) -> some View {
-        HStack(spacing: 6) {
-            Text("\(week.startDate.formatted(dayFormat))〜\(week.endDate.formatted(dayFormat))")
-            if week.isCurrentWeek {
-                Text("途中").foregroundStyle(.secondary)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { weekPeriodLabels(week) }
+            VStack(alignment: .leading, spacing: 2) { weekPeriodLabels(week) }
         }
-        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private func weekPeriodLabels(_ week: WeeklyAchievementCalculator.Week) -> some View {
+        Text("\(week.startDate.formatted(dayFormat))〜\(week.endDate.formatted(dayFormat))")
+            .fixedSize(horizontal: false, vertical: true)
+        if week.isCurrentWeek {
+            Text("途中").foregroundStyle(.secondary)
+        }
     }
 
     private func weekCounts(_ week: WeeklyAchievementCalculator.Week) -> some View {
