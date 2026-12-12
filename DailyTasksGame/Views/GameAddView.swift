@@ -29,7 +29,7 @@ struct GameAddView: View {
         NavigationStack {
             Form {
                 Section("名前") {
-                    TextField("ゲーム名（必須）", text: $name)
+                    AddFormNameField(placeholder: "ゲーム名（必須）", text: $name)
                 }
 
                 Section("テーマカラー") {
