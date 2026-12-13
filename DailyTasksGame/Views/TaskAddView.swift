@@ -21,7 +21,7 @@ struct TaskAddView: View {
         NavigationStack {
             Form {
                 Section("名前") {
-                    TextField("タスク名（必須）", text: $name)
+                    AddFormNameField(placeholder: "タスク名（必須）", text: $name)
                 }
                 Section("種別") {
                     Picker("種別", selection: $kind) {

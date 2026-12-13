@@ -10,6 +10,7 @@ struct GameDetailView: View {
 
 // 遷移元が更新されても、動的なQueryを持つ内容の同一性を保つ。
 private struct GameDetailContent: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
@@ -49,15 +50,12 @@ private struct GameDetailContent: View {
             summary(data, accent: accent)
                 .modifier(GameDetailPanel())
                 .modifier(TodayListRow())
-            HStack(spacing: 12) {
-                Button { uiState.stepToEditGame() } label: {
-                    Label("ゲームを編集", systemImage: "pencil")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                Button { uiState.stepToAddTask() } label: {
-                    Label("タスクを追加", systemImage: "plus")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
+            let actionLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 12))
+                : AnyLayout(HStackLayout(spacing: 12))
+            actionLayout {
+                detailAction("ゲームを編集", systemImage: "pencil") { uiState.stepToEditGame() }
+                detailAction("タスクを追加", systemImage: "plus") { uiState.stepToAddTask() }
             }
             .font(.subheadline)
             .buttonStyle(.bordered)
@@ -70,18 +68,23 @@ private struct GameDetailContent: View {
                 .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
             Section("今日のタスク") {
-            ForEach(tasks) { task in
-                let periodKey = TaskCompletion.period(for: task, now: completionTime)?.key
-                TaskCompletionRow(
-                    task: task,
-                    periodKey: periodKey,
-                    toggle: { toggleCompletion(task, displayedKey: periodKey) },
-                    edit: { uiState.stepToEditTask(task) }
-                )
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-            }
-            .onMove(perform: moveTasks)
-            .onDelete(perform: requestTaskDeletion)
+                if tasks.isEmpty {
+                    Text("「タスクを追加」からタスクを登録できます。")
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                }
+                ForEach(tasks) { task in
+                    let periodKey = TaskCompletion.period(for: task, now: completionTime)?.key
+                    TaskCompletionRow(
+                        task: task,
+                        periodKey: periodKey,
+                        toggle: { toggleCompletion(task, displayedKey: periodKey) },
+                        edit: { uiState.stepToEditTask(task) }
+                    )
+                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                }
+                .onMove(perform: moveTasks)
+                .onDelete(perform: requestTaskDeletion)
             }
             Section("月カレンダー") {
                 if let data {
@@ -178,6 +181,21 @@ private struct GameDetailContent: View {
 
     private func moveMonth(_ offset: Int, from month: Date) {
         displayedMonth = Calendar(identifier: .gregorian).date(byAdding: .month, value: offset, to: month)
+    }
+
+    private func detailAction(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Text(title)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Label(title, systemImage: systemImage)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
     }
 
     private func summary(_ data: GameDetailData.Snapshot?, accent: Color) -> some View {

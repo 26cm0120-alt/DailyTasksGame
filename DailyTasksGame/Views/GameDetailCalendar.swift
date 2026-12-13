@@ -23,7 +23,7 @@ struct GameDetailCalendar: View {
             }
             .buttonStyle(.plain)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 6) {
-                ForEach(Array(["日", "月", "火", "水", "木", "金", "土"].enumerated()), id: \.offset) { _, name in
+                ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { name in
                     Text(name).font(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(0..<data.leadingEmptyCount, id: \.self) { _ in
@@ -31,7 +31,10 @@ struct GameDetailCalendar: View {
                 }
                 ForEach(data.days) { day in
                     VStack(spacing: 4) {
-                        Text("\(day.number)").font(.callout.monospacedDigit())
+                        Text("\(day.number)")
+                            .font(.callout.monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                         mark(day.state).frame(width: 18, height: 18)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)

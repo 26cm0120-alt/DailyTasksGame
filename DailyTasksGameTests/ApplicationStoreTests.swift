@@ -83,6 +83,23 @@ struct ApplicationStoreTests {
         }
     }
 
+    @Test func corruptedPublishedStoreThrowsWithoutReplacingFile() throws {
+        try withStore { store in
+            let url = try initializeFreshStore(store)
+            let publishedURL = try PublishedStore.publishedURL(in: store.groupDirectory)
+            #expect(publishedURL == url)
+            let corruptContents = Data("破損したストア".utf8)
+            try corruptContents.write(to: url, options: .atomic)
+
+            #expect(throws: (any Error).self) { try store.open() }
+
+            let contentsAfterOpen = try Data(contentsOf: url)
+            #expect(contentsAfterOpen == corruptContents)
+            let publishedURLAfterOpen = try PublishedStore.publishedURL(in: store.groupDirectory)
+            #expect(publishedURLAfterOpen == url)
+        }
+    }
+
     @Test func publicationRequestsReloadOnlyAfterSuccessfulFirstPublication() throws {
         try withStore { store in
             _ = try seed(store.legacyURL)

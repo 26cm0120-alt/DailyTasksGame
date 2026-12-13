@@ -28,6 +28,38 @@ struct WidgetTaskSummaryTests {
         #expect(summary.games.map { $0.progress.total } == [2, 1])
     }
 
+    @Test func unresolvedWeeklyTaskDoesNotCountAlongsideValidTask() throws {
+        let game = try Game(name: "ゲーム", sortOrder: 0)
+        _ = try addTask("未完了の日次", to: game)
+        let unresolved = try addTask("曜日がない週次", to: game, kind: .weekly)
+        // 通常の保存では作れない、時刻だけの個別設定を再現する。
+        unresolved.customResetTime = .init(hour: 4, minute: 0)
+        try #require(TaskCompletion.period(for: unresolved, now: now, timeZone: zone) == nil)
+
+        let summary = WidgetTaskSummary(games: [game], date: now, timeZone: zone)
+        let row = try #require(summary.games.first)
+        #expect(summary.games.map(\.id) == [game.id])
+        #expect(row.progress.remaining == 1)
+        #expect(row.progress.total == 1)
+        #expect(summary.remaining == 1)
+        #expect(summary.state == .remaining)
+    }
+
+    @Test func gameWithOnlyUnresolvedTasksKeepsZeroCountRow() throws {
+        let game = try Game(name: "ゲーム", sortOrder: 0)
+        let unresolved = try addTask("曜日がない週次", to: game, kind: .weekly)
+        unresolved.customResetTime = .init(hour: 4, minute: 0)
+        try #require(TaskCompletion.period(for: unresolved, now: now, timeZone: zone) == nil)
+
+        let summary = WidgetTaskSummary(games: [game], date: now, timeZone: zone)
+        let row = try #require(summary.visibleGames.first)
+        #expect(summary.games.map(\.id) == [game.id])
+        #expect(row.progress.remaining == 0)
+        #expect(row.progress.total == 0)
+        #expect(summary.remaining == 0)
+        #expect(summary.state == .noTasks)
+    }
+
     @Test func emptyStatesAndOverflowHaveDistinctResults() throws {
         let inactive = try Game(name: "休止中", sortOrder: 0, isActive: false)
         let active = try Game(name: "有効", sortOrder: 0)
