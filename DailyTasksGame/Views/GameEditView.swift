@@ -14,6 +14,7 @@ struct GameEditView: View {
     @State private var weeklyResetTime: ResetTime
     @State private var note: String
     @State private var isPaused: Bool
+    @State private var notificationsEnabled: Bool
     @State private var colorPaletteIndex: Int
     @State private var saveError: String?
     @State private var imageDraft: GameImageDraft = .unchanged
@@ -29,6 +30,7 @@ struct GameEditView: View {
         _note = State(initialValue: game.note)
         _colorPaletteIndex = State(initialValue: GameColorPalette.clampedIndex(game.colorPaletteIndex))
         _isPaused = State(initialValue: !game.isActive)
+        _notificationsEnabled = State(initialValue: game.notificationsEnabled)
     }
 
     private var isNameValid: Bool {
@@ -64,6 +66,10 @@ struct GameEditView: View {
                         Text("土曜日").tag(7)
                     }
                     ResetTimeInput(time: $weeklyResetTime)
+                }
+
+                Section {
+                    Toggle("通知", isOn: $notificationsEnabled)
                 }
 
                 Section("メモ（任意）") {
@@ -108,6 +114,7 @@ struct GameEditView: View {
         game.note = note
         game.colorPaletteIndex = colorPaletteIndex
         game.isActive = !isPaused
+        game.notificationsEnabled = notificationsEnabled
 
         do {
             try GameImageStore().commit(imageDraft, previousName: previous.image) { fileName in

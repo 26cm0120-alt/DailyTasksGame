@@ -10,6 +10,8 @@ final class Game {
     var weeklyResetWeekday: Int
     var weeklyResetTime: ResetTime
     var isActive: Bool
+    // 既存ストアでは従来と同じ通知条件を維持する。
+    var notificationsEnabled: Bool = true
     var sortOrder: Int
     var note: String
     // 旧ストアから追加される属性の既定値にも使う。
@@ -32,6 +34,7 @@ final class Game {
         weeklyResetWeekday: Int = 2,
         weeklyResetTime: ResetTime? = nil,
         isActive: Bool = true,
+        notificationsEnabled: Bool = true,
         note: String = "",
         colorPaletteIndex: Int = 0
     ) throws {
@@ -44,6 +47,7 @@ final class Game {
         // 初期化後は独立した値として保持し、日次の変更には追従させない。
         self.weeklyResetTime = weeklyResetTime ?? resetTime
         self.isActive = isActive
+        self.notificationsEnabled = notificationsEnabled
         self.sortOrder = sortOrder
         self.note = note
         self.colorPaletteIndex = GameColorPalette.clampedIndex(colorPaletteIndex)

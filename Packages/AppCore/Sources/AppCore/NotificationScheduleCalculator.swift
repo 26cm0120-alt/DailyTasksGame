@@ -5,13 +5,18 @@ public enum NotificationScheduleCalculator {
         public let id: UUID
         public let name: String
         public let isActive: Bool
+        public let notificationsEnabled: Bool
         public let dailyReset: GameDayCalculator.ResetTime
         public let tasks: [Task]
 
-        public init(id: UUID, name: String, isActive: Bool, dailyReset: GameDayCalculator.ResetTime, tasks: [Task]) {
+        public init(
+            id: UUID, name: String, isActive: Bool, notificationsEnabled: Bool = true,
+            dailyReset: GameDayCalculator.ResetTime, tasks: [Task]
+        ) {
             self.id = id
             self.name = name
             self.isActive = isActive
+            self.notificationsEnabled = notificationsEnabled
             self.dailyReset = dailyReset
             self.tasks = tasks
         }
@@ -56,7 +61,7 @@ public enum NotificationScheduleCalculator {
         }
 
         var schedules: [Schedule] = []
-        for game in games where game.isActive {
+        for game in games where game.isActive && game.notificationsEnabled {
             let tasks = game.tasks.filter(\.isEnabled)
             // リードタイム分だけ進めた時刻のゲーム日が、発火が未来になる最初のゲーム日。
             var day = period(at: now.addingTimeInterval(leadTime), reset: game.dailyReset)

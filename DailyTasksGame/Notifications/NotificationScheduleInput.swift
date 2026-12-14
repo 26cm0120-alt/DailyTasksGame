@@ -5,6 +5,7 @@ enum NotificationScheduleInput {
     static func game(_ model: Game) -> NotificationScheduleCalculator.Game {
         .init(
             id: model.id, name: model.name, isActive: model.isActive,
+            notificationsEnabled: model.notificationsEnabled,
             dailyReset: .init(hour: model.resetTime.hour, minute: model.resetTime.minute),
             tasks: model.tasks.compactMap(task)
         )

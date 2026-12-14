@@ -129,6 +129,35 @@ struct NotificationSchedulerTests {
         }
     }
 
+    @Test func turningOffGameNotificationsRemovesOnlyThatGamesRequests() async throws {
+        try await withDefaults { defaults, _ in
+            let settings = NotificationSettingsStore(defaults: defaults)
+            settings.isEnabled = true
+            let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+            let now = try #require(ISO8601DateFormatter().date(from: "2099-12-05T05:00:00+09:00"))
+            let calendar = Calendar(identifier: .gregorian)
+            let first = try Game(name: "通知オン", sortOrder: 0)
+            let second = try Game(name: "通知切替", sortOrder: 1)
+            first.tasks = [try TaskItem(title: "日次", game: first, sortOrder: 0)]
+            second.tasks = [try TaskItem(title: "日次", game: second, sortOrder: 0)]
+            let center = FakeCenter(status: .authorized)
+            let scheduler = NotificationScheduler(center: center)
+            let games = { [first, second].map(NotificationScheduleInput.game) }
+
+            await scheduler.refresh(settings: settings, games: games, now: { now },
+                                    calendar: calendar, timeZone: zone)
+            #expect(center.requests.count == 6)
+            let expected = center.requests.filter { $0.content.title == first.name }.map(\.identifier)
+            #expect(expected.count == 3)
+
+            second.notificationsEnabled = false
+            await scheduler.refresh(settings: settings, games: games, now: { now },
+                                    calendar: calendar, timeZone: zone)
+            #expect(center.cancellations == 2)
+            #expect(center.requests.map(\.identifier) == expected)
+        }
+    }
+
     @Test func registrationFailureAllowsRemainingRequests() async throws {
         try await withDefaults { defaults, _ in
             let settings = NotificationSettingsStore(defaults: defaults)

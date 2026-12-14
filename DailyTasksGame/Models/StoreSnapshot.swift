@@ -10,6 +10,7 @@ struct StoreSnapshot: Equatable {
         let weeklyResetWeekday: Int
         let weeklyResetTime: ResetTime
         let isActive: Bool
+        let notificationsEnabled: Bool
         let sortOrder: Int
         let note: String
         let colorPaletteIndex: Int
@@ -57,7 +58,8 @@ struct StoreSnapshot: Equatable {
         games = try Self.index(context.fetch(FetchDescriptor<Game>()).map { game in
             GameValues(id: game.id, name: game.name, resetTime: game.resetTime,
                        weeklyResetWeekday: game.weeklyResetWeekday, weeklyResetTime: game.weeklyResetTime,
-                       isActive: game.isActive, sortOrder: game.sortOrder, note: game.note,
+                       isActive: game.isActive, notificationsEnabled: game.notificationsEnabled,
+                       sortOrder: game.sortOrder, note: game.note,
                        colorPaletteIndex: game.colorPaletteIndex, imageFileName: game.imageFileName)
         }, by: \.id)
         tasks = try Self.index(context.fetch(FetchDescriptor<TaskItem>()).map { task in
@@ -86,7 +88,8 @@ struct StoreSnapshot: Equatable {
         for values in games.values {
             let game = try Game(name: values.name, sortOrder: values.sortOrder, resetTime: values.resetTime,
                                 weeklyResetWeekday: values.weeklyResetWeekday, weeklyResetTime: values.weeklyResetTime,
-                                isActive: values.isActive, note: values.note)
+                                isActive: values.isActive, notificationsEnabled: values.notificationsEnabled,
+                                note: values.note)
             game.id = values.id
             game.colorPaletteIndex = values.colorPaletteIndex
             game.imageFileName = values.imageFileName
