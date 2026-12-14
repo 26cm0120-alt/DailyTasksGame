@@ -221,6 +221,7 @@ struct GameImageStoreTests {
             let games = try context.fetch(FetchDescriptor<Game>())
             #expect(games.count == 1)
             #expect(games.first?.imageFileName == nil)
+            #expect(games.first?.notificationsEnabled == true)
             #expect(try context.fetch(FetchDescriptor<TaskItem>()).count == 2)
             #expect(try context.fetch(FetchDescriptor<CompletionRecord>()).count == 2)
         }

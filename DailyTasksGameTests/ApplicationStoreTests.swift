@@ -32,6 +32,8 @@ struct ApplicationStoreTests {
             #expect(completion.periodKey == "2026-11-16")
             #expect(image.imageFileNames == ["record.png"])
             #expect(game.imageFileName == "game.png")
+            #expect(!game.notificationsEnabled)
+            #expect(games.last?.notificationsEnabled == true)
         }
     }
 
@@ -140,7 +142,8 @@ struct ApplicationStoreTests {
     private func seed(_ url: URL) throws -> StoreSnapshot {
         let container = try ApplicationStore.container(at: url)
         let context = container.mainContext
-        let game = try Game(name: "移行対象", sortOrder: 0, weeklyResetWeekday: 6, note: "設定確認")
+        let game = try Game(name: "移行対象", sortOrder: 0, weeklyResetWeekday: 6,
+                            notificationsEnabled: false, note: "設定確認")
         game.imageFileName = "game.png"
         context.insert(game)
         context.insert(try Game(name: "別のゲーム", sortOrder: 1))

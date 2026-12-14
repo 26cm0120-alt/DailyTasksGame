@@ -127,6 +127,7 @@ struct GameEditSnapshot {
     let note: String
     let color: Int
     let active: Bool
+    let notificationsEnabled: Bool
     let image: String?
 
     init(_ game: Game) {
@@ -137,6 +138,7 @@ struct GameEditSnapshot {
         note = game.note
         color = game.colorPaletteIndex
         active = game.isActive
+        notificationsEnabled = game.notificationsEnabled
         image = game.imageFileName
     }
 
@@ -148,6 +150,7 @@ struct GameEditSnapshot {
         game.note = note
         game.colorPaletteIndex = color
         game.isActive = active
+        game.notificationsEnabled = notificationsEnabled
         game.imageFileName = image
     }
 }

@@ -12,6 +12,7 @@ struct GameAddView: View {
     // 日次と同じ初期値を持つが、入力中の日次変更には連動させない。
     @State private var weeklyResetTime = ResetTime(hour: 5, minute: 0)
     @State private var note = ""
+    @State private var notificationsEnabled = true
     @State private var colorPaletteIndex: Int
     @State private var saveError: String?
     @State private var imageDraft: GameImageDraft = .unchanged
@@ -53,6 +54,10 @@ struct GameAddView: View {
                         Text("土曜日").tag(7)
                     }
                     ResetTimeInput(time: $weeklyResetTime)
+                }
+
+                Section {
+                    Toggle("通知", isOn: $notificationsEnabled)
                 }
 
                 Section("メモ（任意）") {
@@ -106,6 +111,7 @@ struct GameAddView: View {
                 weeklyResetWeekday: weeklyResetWeekday,
                 weeklyResetTime: weeklyResetTime,
                 isActive: true,
+                notificationsEnabled: notificationsEnabled,
                 note: note,
                 colorPaletteIndex: colorPaletteIndex
             )

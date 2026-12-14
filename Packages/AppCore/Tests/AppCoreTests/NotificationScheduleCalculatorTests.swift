@@ -10,8 +10,11 @@ struct NotificationScheduleCalculatorTests {
         try #require(ISO8601DateFormatter().date(from: localTime + ":00+09:00"))
     }
 
-    private func game(_ tasks: [Calculator.Task], active: Bool = true) -> Calculator.Game {
-        .init(id: UUID(), name: "テストゲーム", isActive: active, dailyReset: reset, tasks: tasks)
+    private func game(
+        _ tasks: [Calculator.Task], active: Bool = true, notificationsEnabled: Bool = true
+    ) -> Calculator.Game {
+        .init(id: UUID(), name: "テストゲーム", isActive: active, notificationsEnabled: notificationsEnabled,
+              dailyReset: reset, tasks: tasks)
     }
 
     private func schedules(
@@ -51,6 +54,22 @@ struct NotificationScheduleCalculatorTests {
         ], active: false)
         let result = try schedules([done, paused], now: "2026-12-05T05:00")
         #expect(result.isEmpty)
+    }
+
+    @Test func onlyActiveGamesWithNotificationsEnabledAreScheduled() throws {
+        let tasks: [Calculator.Task] = [
+            .init(recurrence: .daily(reset), isEnabled: true, completedPeriodKeys: [])
+        ]
+        let enabled = game(tasks)
+        let disabled = game(tasks, notificationsEnabled: false)
+        let paused = game(tasks, active: false)
+        let pausedAndDisabled = game(tasks, active: false, notificationsEnabled: false)
+        let now = "2026-12-05T05:00"
+
+        let result = try schedules([disabled, enabled, paused, pausedAndDisabled], now: now)
+        let expected = try schedules([enabled], now: now)
+        #expect(expected.count == 3)
+        #expect(result == expected)
     }
 
     @Test func customDailyResetUsesGameDayMidpoint() throws {
