@@ -45,6 +45,23 @@ struct WidgetTaskSummaryTests {
         #expect(summary.state == .remaining)
     }
 
+    @Test func unresolvedWeeklyTaskWithCompletionRecordDoesNotCountAlongsideValidTask() throws {
+        let game = try Game(name: "ゲーム", sortOrder: 0)
+        _ = try addTask("未完了の日次", to: game)
+        let unresolved = try addTask("曜日がない週次", to: game, kind: .weekly)
+        unresolved.customResetTime = .init(hour: 4, minute: 0)
+        try #require(TaskCompletion.period(for: unresolved, now: now, timeZone: zone) == nil)
+        complete(unresolved, key: "2026-11-30")
+
+        let summary = WidgetTaskSummary(games: [game], date: now, timeZone: zone)
+        let row = try #require(summary.games.first)
+        #expect(summary.games.map(\.id) == [game.id])
+        #expect(row.progress.remaining == 1)
+        #expect(row.progress.total == 1)
+        #expect(summary.remaining == 1)
+        #expect(summary.state == .remaining)
+    }
+
     @Test func gameWithOnlyUnresolvedTasksKeepsZeroCountRow() throws {
         let game = try Game(name: "ゲーム", sortOrder: 0)
         let unresolved = try addTask("曜日がない週次", to: game, kind: .weekly)
