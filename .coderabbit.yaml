@@ -2,7 +2,7 @@
 # 公開リポジトリのため無料でフルレビューが使える。
 # PR作成後に自動でレビューがつく。手動で呼ぶときは `@coderabbitai review`。
 
-language: "Swift"
+language: "ja-JP"
 
 reviews:
   profile: "chill"
