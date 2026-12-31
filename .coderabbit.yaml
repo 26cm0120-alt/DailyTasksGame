@@ -1,0 +1,33 @@
+# CodeRabbit 設定 — DailyTasksGame（まいにちクエストボード）
+# 公開リポジトリのため無料でフルレビューが使える。
+# PR作成後に自動でレビューがつく。手動で呼ぶときは `@coderabbitai review`。
+
+language: "ja-JP"
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_filters:
+    - "!docs/readme/**"
+    - "!**/*.png"
+    - "!**/*.jpg"
+  path_instructions:
+    - path: "Packages/AppCore/**"
+      instructions: "ロジックの正しさを最優先で見る。ゲーム日の境界計算と通知予定の計算は、仕様書 Ver.2.5 との一致も確認する。"
+    - path: "DailyTasksGame/**"
+      instructions: "SwiftUI / SwiftData の使い方を見る。画面の挙動は実機・Simulatorでの確認が別にあるので、コード上の明らかな不具合と、仕様との不一致を中心に指摘する。"
+    - path: "**/*Tests.swift"
+      instructions: "テストの網羅性を見る。追加した機能に対応するテストがあるか、境界値が抜けていないかを確認する。"
+    - path: "docs/**"
+      instructions: "日本語の文書の整合性だけ見る。コードのレビューはしない。"
+
+knowledge_base:
+  opt_out: false
+
+chat:
+  auto_reply: true
